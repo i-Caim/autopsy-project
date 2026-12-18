@@ -983,7 +983,7 @@ function drawAlg(diff){const b=enc.encode($("hin").value);const out=ALG.map(a=>a
   <div class="meta"><span class="len" style="width:${a.bits/256*220}px"></span><span>${a.bits}-bit · ${a.bits/4} hex</span>${a.p}${p?`<b>${n}/${a.bits/4} changed</b>`:''}</div></div>`}).join('');
  prevH=out}
 $("hin").addEventListener('input',()=>drawAlg(true));
-$("hflip").onclick=()=>{prevFlip=true;const v=$("hin").value;if(!v)return;$("hin").value=v.slice(0,-1)+String.fromCharCode(v.charCodeAt(v.length-1)^1);drawAlg(true)};
+$("hflip").onclick=()=>{const v=$("hin").value;if(!v)return;prevFlip=true;$("hin").value=v.slice(0,-1)+String.fromCharCode(v.charCodeAt(v.length-1)^1);drawAlg(true)};
 drawAlg(false);
 
 
@@ -1117,17 +1117,17 @@ const TOUR=[
  ['h2',()=>{ck=4;drawCK()},"Fifth, Autopsy compared the recovered files with the originals. Three out of three identical."],
  ['h3',()=>zone('md5'),"The MD5 covers only the USB data inside the image."],
  ['h3',()=>zone('sha'),"The SHA-256 covers the whole image file, so it is a different kind of value."],
- ['h4',()=>tamper(true),"What if someone changed just one bit of the evidence? The calculated hash no longer matches. Failed. The change is caught."],
- ['h4',()=>tamper(false),"Undo the change, and it matches again. That is why hashes prove integrity."],
+ ['h4',()=>{tState=0;$("tBad").click()},"What if someone changed just one bit of the evidence? The calculated hash no longer matches. Failed. The change is caught."],
+ ['h4',()=>$("tFix").click(),"Undo the change, and it matches again. That is why hashes prove integrity."],
  ['h6',null,"Here are all our hashes. Matching hashes: nothing changed, nothing lost. Deleted doesn't mean gone."]];
 let tourOn=false,tourPaused=false,tourTok=0,tourVoice=true,tourI=0;
 const hasTTS='speechSynthesis' in window;
 if(!hasTTS){tourVoice=false;$("tVoice").textContent='Voice: n/a';$("tVoice").disabled=true}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function hold(ms,tok){let t=0;while(t<ms){if(tok!==tourTok)return false;if(!tourPaused)t+=100;await sleep(100)}return tok===tourTok}
-let sayDone=()=>{},sayIv=0;
-function say(text){return new Promise(res0=>{const res=()=>{clearInterval(sayIv);res0()};sayDone=res;if(!tourVoice||!hasTTS)return res();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.98;
- const en=speechSynthesis.getVoices().find(v=>/^en/.test(v.lang));if(en)u.voice=en;let el=0;clearInterval(sayIv);sayIv=setInterval(()=>{if(!tourPaused)el+=200;if(el>text.length*110+4000)res()},200);u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
+let sayDone=()=>{};
+function say(text){return new Promise(res0=>{let iv=0;const res=()=>{clearInterval(iv);res0()};sayDone=res;if(!tourVoice||!hasTTS)return res();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.98;
+ const en=speechSynthesis.getVoices().find(v=>/^en/.test(v.lang));if(en)u.voice=en;let el=0;iv=setInterval(()=>{if(!tourPaused)el+=200;if(el>text.length*110+4000)res()},200);u.onend=u.onerror=()=>res();speechSynthesis.speak(u)}catch(e){res()}})}
 function pageOf(id){return document.getElementById(id).closest('main').id}
 async function runTour(start){const tok=++tourTok;tourOn=true;tourPaused=false;$("tour").classList.add('on');document.body.classList.add('touring');$("tour").classList.remove('paused');$("tPause").textContent='Pause';$("playBtn").textContent='■ Stop auto-play';
  for(tourI=start;;tourI=(tourI+1)%TOUR.length){
