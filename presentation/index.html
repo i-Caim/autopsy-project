@@ -1,0 +1,1180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autopsy digital forensics: deleted doesn't mean gone</title>
+<meta name="claude:search" content="One long scrolling interactive walkthrough of a university digital forensics project with Autopsy, in which a USB of photos and test files was deleted, quick-formatted and then recovered. Each section is a hands-on step: converting photos, building the evidence on a simulated disk, hashing and verifying images, a recreated Autopsy window, carving, matching hashes, exposing disguised files, a map and timeline, and reports. White minimalist look with heavy black condensed headings, light blue accents and a quick-access step rail on the right edge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#111;--mute:#5d6470;--blue:#6aaee6;--blue2:#2a78bf;--pale:#e8f3fc;--line:#dfe4ea;--term:#1d2230;--bad:#c8372d;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--head:"Anton","Bebas Neue","Arial Narrow",Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:56px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Poppins",system-ui,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:var(--head);font-weight:400;text-transform:uppercase;line-height:1.02;margin:0;letter-spacing:.01em}
+h2{font-size:clamp(38px,4.6vw,64px)}h3{font-size:26px}
+p{margin:0 0 .8em;max-width:66ch}
+button{font:600 15.5px "Poppins",system-ui,sans-serif;min-height:46px;padding:10px 20px;border-radius:8px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+button:hover{background:var(--pale)}button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.go{background:var(--ink);color:#fff}button.go:hover{background:#333}
+button:disabled{opacity:.3;cursor:default;background:#fff;color:var(--ink)}
+input{font:16px var(--mono);padding:10px 12px;border:2px solid var(--ink);border-radius:8px;width:100%}
+code,.mono{font-family:var(--mono)}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
+.note{font-size:13.5px;color:var(--mute)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(18px,4vw,48px)}
+
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:22px 0}
+.fi{display:grid;justify-items:center;text-align:center;gap:4px;width:128px;font-size:13px;color:var(--mute)}
+.fi svg{width:58px;height:62px}.fi b{color:var(--ink);font-size:15px}
+.fi.bad b{color:var(--bad)}.fa{font:30px var(--head)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px;font-size:13.5px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;background:var(--pale);border:2px solid var(--blue)}
+.legend i.h{background:#111;border-color:#111}.legend i.s{background:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.chips span{border:2px solid var(--ink);border-radius:999px;padding:5px 14px;font-weight:600;font-size:14.5px}
+.chips span:first-child{background:var(--ink);color:#fff}
+.fpvis{display:flex;gap:16px;align-items:center;margin-bottom:16px;font-size:15px}.fpvis svg{width:84px;flex:none}
+.vflow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px}
+.vflow div{border:2px solid var(--ink);border-radius:10px;padding:8px 12px;font-size:13px;display:grid}.vflow div b{font-size:15px}
+.vflow span{font:26px var(--head)}.vflow .ok2{background:var(--blue);border-color:var(--blue)}
+.big{font:clamp(44px,5vw,72px)/1 var(--head);display:block;color:var(--ink)}
+.ab{display:grid;grid-template-columns:repeat(2,minmax(0,260px));gap:16px;margin:18px 0}
+.abc{border:2px solid var(--ink);border-radius:12px;padding:12px 16px;font-size:14.5px}.abc:last-child{background:var(--pale);border-color:var(--blue2)}
+.punch{font:clamp(26px,3vw,40px)/1.1 var(--head);text-transform:uppercase;margin-top:20px}
+.facts div{display:grid;grid-template-columns:90px minmax(0,1fr);align-items:center;gap:10px;border-left:0;padding:0;font-size:15px;font-weight:500}
+.facts .big{font-size:44px;text-align:center}
+.score{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:26px 0}
+.score div{border:2px solid var(--ink);border-radius:12px;padding:14px 18px;font-weight:600}.score div:first-child{background:var(--blue);border-color:var(--blue)}
+.tf svg{width:44px;height:52px}
+.rico{width:34px;height:40px;vertical-align:middle;margin-right:8px}
+kbd{font:600 13px var(--mono);border:2px solid var(--ink);border-bottom-width:4px;border-radius:6px;padding:1px 7px;background:#fff;margin:0 3px;display:inline-block;line-height:1.4}
+#help{position:fixed;inset:0;background:#fffffff2;z-index:40;display:none;place-items:center;padding:20px}
+#help.on{display:grid}
+#help .hb{border:3px solid var(--ink);border-radius:16px;background:#fff;padding:26px 30px;max-width:640px;width:100%;box-shadow:0 20px 60px #0002}
+#help h3{font-size:40px;margin-bottom:14px}
+#help dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 18px;margin:0;align-items:center}
+#help dd{margin:0}
+#hint{position:fixed;right:12px;bottom:12px;z-index:20;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:0}
+#toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:999px;padding:6px 16px;font-size:14px;font-weight:600;z-index:41;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+
+#tour{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(920px,calc(100% - 120px));background:#fff;border:3px solid var(--ink);border-radius:16px;box-shadow:0 14px 40px #0003;z-index:30;display:none;overflow:hidden}
+#tour.on{display:block;animation:in .3s}
+#tour .tc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 18px}
+#tour .n{font:26px var(--head);background:var(--ink);color:#fff;border-radius:10px;padding:4px 12px;white-space:nowrap}
+#tour .cap{font-size:clamp(17px,1.7vw,21px);font-weight:600;line-height:1.35}
+#tour .ctl{display:flex;gap:6px}
+#tour .ctl button{min-height:40px;padding:6px 12px;font-size:14px}
+#tour .pb{height:5px;background:var(--pale)}#tour .pb i{display:block;height:100%;background:var(--blue);width:0;transition:width .3s}
+#tour.paused .n{background:var(--blue);color:var(--ink)}
+body.touring section{padding-bottom:170px}
+#playBtn{min-height:38px;padding:4px 14px;font-size:14px}
+@media(max-width:700px){#tour{width:calc(100% - 20px);bottom:8px}#tour .tc{grid-template-columns:minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<!-- ============ RAIL ============ -->
+<style>
+#rail{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:20;display:grid;gap:4px;background:#fffffff0;border:1px solid var(--line);border-radius:14px;padding:8px 6px;box-shadow:0 6px 24px #0001}
+#rail a{display:grid;grid-template-columns:auto 26px;align-items:center;justify-content:end;gap:8px;text-decoration:none;color:var(--mute);font-size:13px;font-weight:500;padding:3px 4px;border-radius:8px;min-height:30px}
+#rail a span{white-space:nowrap;max-width:0;overflow:hidden;transition:max-width .25s}
+#rail:hover a span,#rail:focus-within a span{max-width:180px}
+#rail a b{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font:600 12px var(--mono);color:var(--mute);background:#fff}
+#rail a.on{color:var(--ink)}#rail a.on b{background:var(--ink);border-color:var(--ink);color:#fff}
+#rail a.seen b{border-color:var(--blue);color:var(--blue2)}
+#bar{position:fixed;left:0;top:56px;height:4px;background:var(--blue);width:0;z-index:21}
+@media(min-width:701px){body{padding-right:64px}}
+@media(max-width:700px){#rail{right:4px;padding:6px 3px}#rail a span{display:none}}
+</style>
+<div id="bar"></div>
+<style>
+#top{position:fixed;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 clamp(14px,4vw,48px);background:#fffffff0;border-bottom:1px solid var(--line);z-index:25}
+#top .id{font:600 14px var(--mono)}
+#top nav{display:flex;gap:6px}
+#top nav a{font-weight:600;font-size:15px;text-decoration:none;color:var(--ink);padding:7px 18px;border-radius:999px;border:2px solid var(--ink);white-space:nowrap}
+#top nav a[aria-current=page]{background:var(--ink);color:#fff}
+#top nav a:not([aria-current]):hover{background:var(--pale)}
+@media(max-width:560px){#top .id{display:none}#top nav a{padding:6px 12px;font-size:14px}}
+</style>
+<header id="top"><span class="id">IS1489 · Autopsy</span><nav aria-label="Pages"><a href="#investigation" data-p="pg-main">Investigation</a><a href="#hash-evidence" data-p="pg-hash">Hash evidence</a></nav><button id="playBtn" class="go">▶ Auto-play <kbd style="color:var(--ink)">A</kbd></button></header>
+<nav id="rail" aria-label="Quick access to each step"></nav>
+<div id="tour" role="region" aria-label="Auto-play tour" aria-live="polite"><div class="tc"><span class="n" id="tN">1/1</span><span class="cap" id="tCap"></span>
+<span class="ctl"><button id="tPause">Pause</button><button id="tVoice">Voice: on</button><button id="tStop">Stop</button></span></div><div class="pb"><i id="tBar"></i></div></div>
+<button id="hint">Shortcuts <kbd>H</kbd></button><div id="toast"></div>
+<div id="help" role="dialog" aria-label="Keyboard shortcuts"><div class="hb"><h3>Shortcuts</h3><dl>
+<dt><kbd>N</kbd> <kbd>Space</kbd></dt><dd>Next action in this step (or go to the next step)</dd>
+<dt><kbd>→</kbd> <kbd>PgDn</kbd></dt><dd>Next step</dd>
+<dt><kbd>←</kbd> <kbd>PgUp</kbd></dt><dd>Previous step</dd>
+<dt><kbd>0</kbd>–<kbd>9</kbd></dt><dd>Jump to a step on this page</dd>
+<dt><kbd>C</kbd> <kbd>End</kbd></dt><dd>Last step of this page</dd>
+<dt><kbd>R</kbd></dt><dd>Reset this step</dd>
+<dt><kbd>F</kbd></dt><dd>Full screen</dd>
+<dt><kbd>A</kbd></dt><dd>Auto-play tour (Space pause · V voice · Esc stop)</dd>
+<dt><kbd>P</kbd></dt><dd>Switch page: Investigation ↔ Hash evidence</dd>
+<dt><kbd>H</kbd> <kbd>?</kbd> <kbd>Esc</kbd></dt><dd>Show / hide this list</dd></dl></div></div>
+
+<!-- ============ SECTIONS shared ============ -->
+<style>
+section{position:relative;padding:58px 0 50px;border-top:1px solid var(--line);overflow:clip}
+.kick{font-size:15px;color:var(--mute);margin-bottom:10px}
+.kick b{color:var(--blue2);font-weight:600}
+.lead{font-size:18.5px;margin:16px 0 22px}
+.deco{position:absolute;width:200px;height:200px;pointer-events:none;opacity:.9}
+.deco.tr{right:-40px;top:-40px}.deco.bl{left:-60px;bottom:-60px;transform:rotate(180deg)}
+.tag{font-family:var(--mono);font-size:13px;position:absolute;top:28px;left:clamp(18px,4vw,48px);color:var(--mute)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:start}
+.card{background:#fff;border:2px solid var(--ink);border-radius:12px;padding:18px 20px}
+.bx{border:2px solid var(--blue);border-radius:10px;padding:14px 16px;background:#fff}
+table.t{border-collapse:collapse;width:100%;font-size:14.5px}
+table.t th{background:var(--ink);color:#fff;font-weight:500;text-align:start;padding:9px 12px}
+table.t td{border:1px solid var(--ink);padding:9px 12px;vertical-align:top}
+.ok{background:var(--blue);font-weight:700;text-align:center}
+.term{background:var(--term);color:#e8edf5;border-radius:12px;overflow:hidden;font:14px/1.7 var(--mono)}
+.term .tt{background:#2a3042;padding:7px 12px;display:flex;gap:6px;align-items:center;font-size:12.5px;color:#aab}
+.term .tt i{width:11px;height:11px;border-radius:50%;background:#ff5f57}.term .tt i:nth-child(2){background:#febc2e}.term .tt i:nth-child(3){background:#28c840}
+.term pre{margin:0;padding:14px 16px;white-space:pre-wrap;word-break:break-all;min-height:4em}
+.term .p{color:#7ee0a0}.term .y{color:#9cd2ff}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}.tag{display:none}}
+</style>
+
+<!-- ============ 0 HERO ============ -->
+<style>
+#s0{display:grid;align-items:center;border-top:0;min-height:100vh}
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+.hero h1{font-size:clamp(64px,10vw,150px);line-height:.95}
+.hero .rule{height:4px;background:var(--ink);width:min(420px,80%);margin:26px 0 18px}
+.q{font-size:clamp(20px,2.2vw,26px);font-weight:600;margin:0 0 18px;max-width:28ch}
+.scrollcue{display:inline-flex;gap:10px;align-items:center;font-weight:600}
+.scrollcue i{width:24px;height:38px;border:2px solid var(--ink);border-radius:14px;position:relative}
+.scrollcue i::after{content:"";position:absolute;left:50%;top:7px;width:4px;height:8px;margin-left:-2px;border-radius:2px;background:var(--blue);animation:cue 1.6s infinite}
+@keyframes cue{to{transform:translateY(12px);opacity:0}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+</style>
+<main id="pg-main">
+<section id="s0" data-t="Start">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <svg class="deco bl" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  
+  <div class="wrap hero">
+    <div>
+      <h1>Autopsy<br>Digital<br>Forensics</h1>
+      <div class="rule"></div>
+      <p class="q">If you delete every file and quick-format the USB, is the evidence gone?</p>
+      <div class="row"><span class="scrollcue"><i></i>Scroll, or press <kbd>N</kbd></span><span class="scrollcue">Shortcuts: <kbd>H</kbd></span></div>
+    </div>
+    <svg viewBox="0 0 420 300" role="img" aria-label="USB drive with files falling into it">
+      <rect x="60" y="120" width="210" height="96" rx="14" fill="#fff" stroke="#111" stroke-width="4"/>
+      <rect x="270" y="140" width="70" height="56" rx="4" fill="#e8f3fc" stroke="#111" stroke-width="4"/>
+      <rect x="288" y="156" width="12" height="11" fill="#111"/><rect x="310" y="156" width="12" height="11" fill="#111"/>
+      <text x="165" y="176" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="30">EVIDENCE</text>
+      <text x="165" y="202" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13" fill="#5d6470">512 MB · FAT32</text>
+      <g font-family="JetBrains Mono,monospace" font-size="12">
+        <g transform="translate(70 30) rotate(-8)"><rect width="74" height="58" rx="6" fill="#6aaee6" stroke="#111" stroke-width="2"/><text x="37" y="34" text-anchor="middle">8 photos</text></g>
+        <g transform="translate(170 18) rotate(5)"><rect width="74" height="58" rx="6" fill="#fff" stroke="#111" stroke-width="2"/><text x="37" y="34" text-anchor="middle">3 tests</text></g>
+        <g transform="translate(130 250)"><rect width="160" height="34" rx="6" fill="#111"/><text x="80" y="22" text-anchor="middle" fill="#fff">delete → format</text></g>
+      </g>
+      <path d="M112 94 V112 M207 82 V112" stroke="#111" stroke-width="3" stroke-dasharray="5 5"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ============ 1 PHOTOS ============ -->
+<style>
+.conv{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:stretch}
+.fcard{border:2px solid var(--ink);border-radius:12px;padding:14px 16px;background:#fff;transition:background .4s,border-color .4s}
+.fcard h4{margin:0 0 8px;font:600 17px var(--mono);word-break:break-all}
+.fcard .sig{font:14px var(--mono);background:var(--pale);border-radius:6px;padding:6px 8px;margin:6px 0 10px;word-break:break-all}
+.fcard dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:14px}
+.fcard dt{color:var(--mute)}.fcard dd{margin:0;font-family:var(--mono)}
+.fcard.ghost{opacity:.25;border-style:dashed}
+.fcard.live{border-color:var(--blue2);box-shadow:0 0 0 4px var(--pale)}
+.same{color:var(--blue2);font-weight:700}
+.arrow{display:grid;place-items:center;font:28px var(--head)}
+.warn{border-left:5px solid var(--ink);padding:8px 14px;background:#f7f7f7;font-size:15px;margin:14px 0}
+@media(max-width:700px){.conv{grid-template-columns:minmax(0,1fr)}.arrow{transform:rotate(90deg)}}
+</style>
+<section id="s1" data-t="The photos">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap two">
+    <div>
+      <div class="kick"><b>Step 1</b> · Preparing the evidence</div>
+      <h2>How we made the photos</h2>
+      <div class="flow">
+        <div class="fi"><svg viewBox="0 0 48 64"><rect x="4" y="2" width="40" height="60" rx="8" fill="#fff" stroke="#111" stroke-width="3"/><circle cx="24" cy="54" r="3" fill="#111"/><rect x="10" y="10" width="28" height="36" rx="2" fill="#6aaee6"/></svg><b>8 photos</b><span>iPhone · campus · 12 Nov</span></div>
+        <div class="fa">→</div>
+        <div class="fi"><svg viewBox="0 0 64 64"><path d="M32 4c-11 0-20 9-20 20 0 15 20 36 20 36s20-21 20-36C52 13 43 4 32 4z" fill="#6aaee6" stroke="#111" stroke-width="3"/><circle cx="32" cy="24" r="7" fill="#fff" stroke="#111" stroke-width="3"/></svg><b>EXIF inside</b><span>model · date · GPS</span></div>
+        <div class="fa">→</div>
+        <div class="fi bad"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="#fff" stroke="#111" stroke-width="3"/><path d="M14 50 50 14" stroke="#c8372d" stroke-width="5"/></svg><b>HEIC</b><span>Autopsy 4.23.1 can't read it</span></div>
+      </div>
+      <div class="row"><button class="go" id="bConv">Run heif-convert -q 95</button><button id="bConvR">Reset</button></div>
+    </div>
+    <div>
+      <div class="conv">
+        <div class="fcard live" id="fHeic"><h4>IMG_37xx.HEIC</h4><div class="note">iPhone format · Autopsy can't read it</div>
+          <div class="sig">66 74 79 70 68 65 69 63<br>“ftypheic”</div>
+          <dl><dt>Model</dt><dd>iPhone</dd><dt>Date taken</dt><dd>2026-11-12</dd><dt>GPS</dt><dd>Riyadh (campus)</dd><dt>File hash</dt><dd>original</dd></dl></div>
+        <div class="arrow">→</div>
+        <div class="fcard ghost" id="fJpg"><h4>IMG_37xx.jpeg</h4><div class="note">JPEG · Autopsy reads it</div>
+          <div class="sig">FF D8 FF<br>JPEG signature</div>
+          <dl><dt>Model</dt><dd>iPhone <span class="same" hidden>✓ same</span></dd><dt>Date taken</dt><dd>2026-11-12 <span class="same" hidden>✓ same</span></dd><dt>GPS</dt><dd>Riyadh (campus) <span class="same" hidden>✓ same</span></dd><dt>File hash</dt><dd>new value <span class="note" hidden>(it's a new file)</span></dd></dl></div>
+      </div>
+      <div class="legend"><span><i class="lk"></i>signature changed</span><span><i class="lk h"></i>hash changed</span><span><i class="lk s"></i>EXIF identical (checked with ExifTool)</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 BUILD ============ -->
+<style>
+.pipe{display:grid;gap:10px;margin:18px 0}
+.pipe button{display:flex;justify-content:space-between;align-items:center;text-align:start;border:2px solid var(--blue);font-weight:500}
+.pipe button.img{background:var(--pale)}
+.pipe button.done{background:var(--blue);border-color:var(--blue);color:var(--ink);font-weight:700}
+.pipe button.now{outline:3px solid var(--ink);outline-offset:2px}
+.disk{border:2px solid var(--ink);border-radius:12px;padding:14px;background:#fff}
+.disk h4{margin:0 0 8px;font-size:14px;font-weight:600;color:var(--mute)}
+.fat{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:4px 10px;font:13px var(--mono);min-height:120px;margin-bottom:14px}
+.fat div{padding:3px 6px;border-radius:4px;background:#f4f6f8;display:flex;gap:6px;align-items:center;animation:in .3s}
+.fat div i{width:10px;height:10px;border-radius:2px;background:var(--c);flex:none}
+.fat div.del{color:var(--bad);text-decoration:line-through}
+.fat .empty{grid-column:1/-1;background:none;color:var(--mute)}
+.clus{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));gap:3px}
+.clus div{aspect-ratio:1;border-radius:3px;background:#eef1f4;transition:background .4s,opacity .4s}
+.clus div.f{background:var(--c)}.clus div.fade{opacity:.45}
+.imgs{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;min-height:58px}
+.e01{border:2px solid var(--ink);border-radius:10px;padding:8px 12px;font:13px var(--mono);background:var(--pale);animation:in .4s}
+.e01 b{font-family:"Poppins";display:block;font-size:14px}
+.dstate{font-weight:700;font-size:18px;margin:4px 0 10px;min-height:1.6em}
+@keyframes in{from{opacity:0;transform:translateY(6px)}}
+</style>
+<section id="s2" data-t="Building the USB">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap two">
+    <div>
+      <div class="kick"><b>Step 2</b> · Building the evidence</div>
+      <h2>Building the evidence</h2>
+      <div class="chips"><span>512 MB</span><span>FAT32</span><span>“EVIDENCE”</span><span>8 photos + 3 tests</span></div>
+      <div class="pipe" id="pipe"></div>
+
+    </div>
+    <div>
+      <div class="dstate" id="dstate">Empty drive</div>
+      <div class="disk">
+        <h4>Index (directory entries)</h4><div class="fat" id="fat"><div class="empty">no entries</div></div>
+        <h4>Data area (clusters)</h4><div class="clus" id="clus"></div>
+      </div>
+      <div class="imgs" id="imgs"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 HASH ============ -->
+<style>
+.hashout{font:15px/1.5 var(--mono);word-break:break-all;background:#f4f6f8;border-radius:8px;padding:10px 12px;margin-top:8px}
+.hashout .x{background:var(--ink);color:#fff;border-radius:2px}
+.fp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.fp div{border:2px solid var(--ink);border-radius:8px;padding:8px 10px;font-size:13.5px}.fp b{font:22px var(--head);display:block}
+#proof td:nth-child(2),#proof td:nth-child(3){font:13px var(--mono);word-break:break-all}
+#proof td.pending{color:var(--mute)}
+</style>
+<section id="s3" data-t="Hashing">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Step 3</b> · Hashing</div>
+    <h2>How we hashed them</h2>
+    <div class="two" style="margin-top:20px">
+      <div>
+        <div class="fpvis"><svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="#111" stroke-width="4" stroke-linecap="round"><path d="M30 70c0-20 13-34 30-34s30 14 30 34"/><path d="M40 78c0-18 8-30 20-30s20 12 20 30"/><path d="M50 86c0-16 4-24 10-24s10 8 10 24"/><path d="M20 60c4-26 20-42 40-42s36 16 40 42"/></g><path d="M60 70v30" stroke="#6aaee6" stroke-width="5" stroke-linecap="round"/></svg><div><b>Same data → same fingerprint</b><br>One bit changes → all of it changes</div></div>
+        <input id="htxt" value="Deleted doesn't mean gone" aria-label="Text to hash">
+        <div class="hashout" id="hout"></div>
+        <div class="row"><button id="bBit">Change one character</button></div>
+        <div class="note" id="hdiff">SHA-256, live</div>
+        <div class="fp"><div><b>MD5</b>128-bit · 32 hex</div><div><b>SHA-1</b>160-bit · 40 hex</div><div><b>SHA-256</b>256-bit · 64 hex</div></div>
+      </div>
+      <div>
+        <div class="vflow"><div><b>ewfacquire</b>MD5 stored in E01</div><span>→</span><div><b>ewfverify</b>MD5 recalculated</div><span>=</span><div class="ok2"><b>match?</b>SUCCESS</div></div>
+        <div class="term"><div class="tt"><i></i><i></i><i></i>&nbsp; Terminal: ewfverify</div><pre id="tv"><span class="p">$</span> press N to run ewfverify</pre></div>
+        <div class="row"><button class="go" id="bVer">Run ewfverify on both images</button></div>
+      </div>
+    </div>
+    <table class="t" id="proof" style="margin-top:18px">
+      <tr><th>Image</th><th>Stored MD5 (ewfacquire)</th><th>Calculated MD5 (ewfverify)</th><th>Result</th></tr>
+      <tr><td>Image A · after delete</td><td>72e72d50ebbfd2ee5c70180d15427fab</td><td class="pending">waiting…</td><td class="pending">—</td></tr>
+      <tr><td>Image B · after format</td><td>89e61832e2ea2c85e1d693780006ddf0</td><td class="pending">waiting…</td><td class="pending">—</td></tr>
+    </table>
+    <div class="term" style="margin-top:16px"><div class="tt"><i></i><i></i><i></i>&nbsp; Terminal: sha256sum (extra proof, since MD5 has known weaknesses)</div><pre><span class="p">$</span> sha256sum IS1489_USB_A_afterdelete_JPEG.E01 IS1489_USB_B_afterformat_JPEG.E01
+<span class="y">19c6dbbd3cae8123b178c260b3410f609ea1a07b26d9268f4bd9a6b51bba42ac</span>  IS1489_USB_A_afterdelete_JPEG.E01
+<span class="y">cac94413ed4d85e8814ed5fda7865bd9fa58f90688f9b891e378aa6da4bdf8c3</span>  IS1489_USB_B_afterformat_JPEG.E01</pre></div>
+
+  </div>
+</section>
+
+<!-- ============ Autopsy window shared ============ -->
+<style>
+.stps{list-style:none;margin:16px 0;padding:0;display:grid;gap:8px}
+.stps button{width:100%;text-align:start;display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 8px;font-weight:600;line-height:1.3;border-color:var(--line)}
+.stps b{font:15px var(--mono);color:var(--blue2)}
+.stps button[aria-current]{border-color:var(--ink);background:var(--pale)}
+.stps .cap{display:none;grid-column:2;font-weight:400;font-size:14.5px;line-height:1.45}
+.stps button[aria-current] .cap{display:block}
+.aw{background:#f0f0f0;color:#1b1b1b;border-radius:8px;overflow:hidden;font:13px/1.35 "Segoe UI",system-ui,sans-serif;box-shadow:0 18px 44px #0002;border:1px solid #9aa;position:relative}
+.aw .tb{background:#fff;display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid #ddd}
+.aw .mn{display:flex;gap:14px;padding:3px 10px;background:#fff;border-bottom:1px solid #ddd}
+.aw .tools{display:flex;flex-wrap:wrap;gap:2px;padding:4px 6px;background:#e8eef4;border-bottom:1px solid #c8d0d8}
+.aw .tools span{padding:4px 8px;border-radius:4px;white-space:nowrap;font-size:12.5px}
+.aw .tools span.on{background:#cfe6fa;outline:2px solid #2a78bf}
+.aw .body{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);height:clamp(340px,calc(100vh - 330px),560px)}
+.aw .tree{background:#fff;border-right:1px solid #bbb;overflow:auto;padding:6px 0}
+.aw .tree div{padding:2px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aw .tree .sel{background:#cfe6fa;outline:2px solid #2a78bf;outline-offset:-2px;font-weight:600}
+.aw .right{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);min-height:0}
+.aw .tbl{overflow:auto;background:#fff;border-bottom:4px solid #c8d0d8}
+.aw table{border-collapse:collapse;width:100%;font-size:12.5px}
+.aw th{background:#eceff2;text-align:start;font-weight:600;padding:4px 6px;border-right:1px solid #d5d9de;position:sticky;top:0;white-space:nowrap}
+.aw td{padding:3px 6px;border-bottom:1px solid #eee;white-space:nowrap}
+.aw tr.sel td{background:#cfe6fa}.aw tr.hi td{background:#fdecea;color:#b0261c;font-weight:600}.aw tr.mut td{color:#999}
+.aw .vw{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.aw .vtabs{display:flex;flex-wrap:wrap;background:#eceff2;border-bottom:1px solid #ccc;font-size:12px}
+.aw .vtabs span{padding:4px 8px;border-right:1px solid #d5d9de;white-space:nowrap}
+.aw .vtabs .on{background:#fff;font-weight:700;box-shadow:inset 0 -3px #2a78bf}
+.aw .view{background:#fff;overflow:auto;padding:8px 10px}
+.aw pre.hex{margin:0;font:12.5px/1.55 var(--mono)}.aw mark{background:#cfe6fa;color:inherit;font-weight:600}
+.aw .kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:3px 14px;font-size:12.5px}.aw .kv span:nth-child(odd){color:#555}.aw .kv span:nth-child(even){font-family:var(--mono);overflow-wrap:anywhere}
+.aw .status{background:#e8eef4;border-top:1px solid #c8d0d8;padding:3px 10px;font-size:12px;display:flex;justify-content:space-between;gap:10px}
+.aw .dlg{position:absolute;inset:0;background:#0004;display:grid;place-items:center;padding:12px}
+.aw .dlg>div{background:#f5f5f5;border:1px solid #777;border-radius:6px;width:min(540px,100%);box-shadow:0 10px 30px #0005;animation:in .3s}
+.aw .dlg h4{margin:0;padding:8px 12px;background:#fff;border-bottom:1px solid #ddd;font-size:14px}
+.aw .dlg .in{padding:12px;display:grid;gap:8px}
+.aw .fld{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:center}
+.aw .fld span:last-child{background:#fff;border:1px solid #aaa;padding:3px 6px;font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
+.aw .chk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 12px;font-size:12.5px}
+.aw .bar{height:14px;background:#ddd;border-radius:3px;overflow:hidden}.aw .bar i{display:block;height:100%;background:#2a78bf;animation:fill 1.6s ease-out both}
+@keyframes fill{from{width:0}to{width:100%}}
+.aw .btns{display:flex;justify-content:flex-end;gap:6px;padding:8px 12px;border-top:1px solid #ddd}
+.aw .btns span{border:1px solid #999;background:#fff;padding:3px 14px;border-radius:3px}.aw .btns span.pri{background:#2a78bf;color:#fff;border-color:#2a78bf}
+.recreated{font-size:12.5px;color:var(--mute);margin-top:8px}
+.awgrid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start;margin-top:22px}
+@media(max-width:900px){.awgrid{grid-template-columns:minmax(0,1fr)}.aw .body{grid-template-columns:minmax(0,1fr);height:auto}.aw .tree{max-height:140px}.aw .right{min-height:420px}}
+</style>
+
+<!-- ============ 4 INSIDE AUTOPSY ============ -->
+<section id="s4" data-t="Inside Autopsy">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Step 4</b> · Setting up the case</div>
+    <h2>Inside Autopsy</h2>
+    <div class="chips"><span>Case IS1489_demo</span><span>Image A + Image B</span><span>8 ingest modules</span><span>never the original drive</span></div>
+    <div class="awgrid" data-ap="0"><ol class="stps"></ol><div><div class="awin"></div><div class="recreated">Recreated Autopsy 4.23.1 window, showing the steps we followed.</div></div></div>
+  </div>
+</section>
+
+<!-- ============ 5 RECOVERY ============ -->
+<section id="s5" data-t="Recovery">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Results</b> · Recovery</div>
+    <h2>Deleted files recovered</h2>
+    <div class="ab"><div class="abc"><b>Image A</b><span class="big">11/11</span>files with names</div><div class="abc"><b>Image B</b><span class="big">13</span>files carved · all 8 photos</div></div>
+    <div class="awgrid" data-ap="1"><ol class="stps"></ol><div><div class="awin"></div><div class="recreated">Recreated window. Photo file names are shortened to IMG_37xx.</div></div></div>
+  </div>
+</section>
+
+<!-- ============ 6 SAME HASH ============ -->
+<style>
+.match{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;margin:22px 0;position:relative}
+.match .col{display:grid;gap:10px}
+.match h4{margin:0;font-size:14px;color:var(--mute);font-weight:600}
+.mf{text-align:start;font:600 15px var(--mono);border-color:var(--ink);display:flex;justify-content:space-between;gap:8px}
+.mf.on{background:var(--blue);border-color:var(--blue)}
+.mf.done{background:var(--pale);border-color:var(--blue2)}
+.mres{font:14px var(--mono);border:2px solid var(--ink);border-radius:10px;padding:14px 16px;min-height:90px}
+.mres b{font-family:"Poppins"}
+.mres .eq{display:inline-block;background:var(--blue);padding:2px 10px;border-radius:4px;font-family:"Poppins";font-weight:700;margin-top:6px}
+@media(max-width:700px){.match{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="s6" data-t="Same hash">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Results</b> · Proof of recovery</div>
+    <h2>Same hash after recovery</h2>
+    <div class="chips"><span>pick a file on the left</span><span>find its carved copy</span><span>MD5 decides</span></div>
+    <div class="match">
+      <div class="col" id="mA"><h4>Image A file (deleted)</h4></div>
+      <div class="col" id="mB"><h4>Image B carved file (formatted)</h4></div>
+    </div>
+    <div class="mres" id="mres">Choose a file on the left.</div>
+    <p class="punch">Same MD5 = same bytes. Names lost, content kept.</p>
+  </div>
+</section>
+
+<!-- ============ 7 TEST FILES ============ -->
+<style>
+.tests{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin:22px 0}
+.tf{border:2px solid var(--ink);border-radius:12px;padding:16px 18px;display:grid;gap:8px;align-content:start;text-align:start;font-weight:400;background:#fff;min-height:250px}
+.tf .nm{font:600 17px var(--mono)}
+.tf .trick{font-size:14.5px}
+.tf .rev{display:none;border-top:2px solid var(--ink);padding-top:10px;font-size:14.5px}
+.tf.open{background:var(--pale);border-color:var(--blue2)}.tf.open .rev{display:block;animation:in .3s}
+.tf .mod{display:inline-block;background:var(--ink);color:#fff;font-size:12.5px;padding:2px 8px;border-radius:4px;margin:2px 4px 2px 0}
+.tf .hx{font:13px var(--mono);background:#fff;border-radius:6px;padding:6px 8px;margin-top:6px;border:1px solid var(--line)}
+.tf .cta{font-size:13px;color:var(--blue2);font-weight:600}
+.kw{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;max-width:640px}
+.kwres{font-size:15px;margin-top:10px;min-height:2em}.kwres mark{background:var(--blue)}
+</style>
+<section id="s7" data-t="Test files">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Results</b> · Test files</div>
+    <h2>Test files exposed</h2>
+    <div class="chips"><span>3 hidden tricks</span><span>ask the room</span><span>click to reveal</span></div>
+    <div class="tests" id="tests"></div>
+    <h3 style="margin-top:28px">Keyword search</h3>
+
+    <form class="kw" id="kwf"><input id="kwq" value="confidential" aria-label="Keyword"><button class="go">Search</button></form>
+    <div class="kwres" id="kwres"></div>
+  </div>
+</section>
+
+<!-- ============ 8 MAP & TIMELINE ============ -->
+<style>
+.mapbox{border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#f5f8fb}
+.mapbox svg{display:block;width:100%;height:auto}
+.mp{transition:opacity .4s,transform .4s;opacity:0}
+.mp.on{opacity:1}
+.tline{position:relative;height:70px;margin:20px 6px 6px;border-bottom:3px solid var(--ink)}
+.tline .tk{position:absolute;bottom:-3px;width:3px;height:24px;background:var(--blue2);transform:translateX(-1px)}
+.tline .lb{position:absolute;bottom:-30px;font:13px var(--mono);transform:translateX(-50%)}
+.tline .span{position:absolute;bottom:0;height:34px;background:var(--pale);border:2px solid var(--blue)}
+.facts{display:grid;gap:10px;margin-top:40px}
+.facts div{border-left:5px solid var(--blue);padding:6px 12px;font-size:15px}
+</style>
+<section id="s8" data-t="Map &amp; timeline">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Results</b> · Analysis views</div>
+    <h2>Map &amp; timeline</h2>
+    <div class="two" style="margin-top:22px">
+      <div>
+        <h3>Geolocation</h3>
+
+        <div class="row"><button id="gA">Image A pins (8)</button><button id="gB">Image B carved pins (8)</button></div>
+        <div class="mapbox"><svg viewBox="0 0 520 330" id="mapsvg" role="img" aria-label="Campus map with 16 GPS pins"></svg></div>
+        <p class="note" style="margin-top:8px">Illustrative map and pin positions.</p>
+      </div>
+      <div>
+        <h3>Timeline</h3>
+        <p class="note">12 Nov 2026 · 8 photos (tick spacing illustrative)</p>
+        <div class="tline" id="tline"></div>
+        <div class="facts">
+          <div><span class="big">16</span>pins: every photo twice, A + carved B</div>
+          <div><span class="big">✗</span>carved files lost file dates, EXIF date kept</div>
+          <div><span class="big">✗</span>FAT stores no deletion time</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9 TAGS & REPORT ============ -->
+<style>
+.rep{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;margin-top:22px}
+.rep .opts{display:grid;gap:10px;align-content:start}
+.rep .opts button[aria-pressed=true]{background:var(--ink);color:#fff}
+.prev{border:2px solid var(--ink);border-radius:12px;min-height:320px;overflow:hidden;background:#fff}
+.prev .ph{background:var(--ink);color:#fff;padding:8px 14px;font:13px var(--mono)}
+.prev .pb{padding:14px 16px;font-size:14px}
+.xl{border-collapse:collapse;font:13px var(--mono);width:100%}.xl td,.xl th{border:1px solid #bfc7cf;padding:4px 8px;text-align:start}.xl th{background:#eef3f7}
+.tagl{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.tagl span{border:2px solid var(--ink);border-radius:999px;padding:4px 12px;font:13px var(--mono)}
+@media(max-width:800px){.rep{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="s9" data-t="Tags &amp; reports">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Results</b> · Tagging &amp; reporting</div>
+    <h2>Tagging &amp; reporting</h2>
+
+    <div class="tagl"><span>holiday_photo.jpg</span><span>secret_plans.zip</span><span>project_archive.zip</span><span>8 recovered photos</span></div>
+    <div class="rep">
+      <div class="opts" id="ropts"></div>
+      <div class="prev" id="rprev"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10 CONCLUSION ============ -->
+<style>
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px;margin-top:26px}
+.three ul{margin:10px 0 0;padding-inline-start:20px;display:grid;gap:8px;font-size:15.5px}
+.verdict{font-size:clamp(22px,2.6vw,32px);font-weight:600;line-height:1.35;max-width:36ch;margin:20px 0 0}
+.verdict b{background:var(--blue);padding:0 6px}
+</style>
+<section id="s10" data-t="Conclusion">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg><svg class="deco bl" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Wrap-up</b></div>
+    <h2>Deleted doesn't mean gone</h2>
+    <div class="score"><div><span class="big">8/8</span>photos recovered</div><div><span class="big">16</span>GPS pins</div><div><span class="big">3/3</span>tricks exposed</div><div><span class="big">2/2</span>images verified</div></div>
+    <div class="three">
+      <div class="card"><h3>Limitations</h3><ul>
+        <li>No HEIC support in 4.23.1</li><li>Carving loses names and dates</li><li>FAT has no deletion time</li><li>Secure wipe / encryption / TRIM would stop this</li></ul></div>
+      <div class="card"><h3>Recommendations</h3><ul>
+        <li>Image it, write-block it, verify the hash</li><li>Record SHA-256, not only MD5</li><li>Check HEIC support first</li><li>Wipe or encrypt, don't quick-format</li><li>Strip GPS before sharing photos</li></ul></div>
+    </div>
+  </div>
+</section>
+
+</main>
+<main id="pg-hash" hidden>
+<style>
+#pg-hash .hhero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:40px;align-items:center}
+#pg-hash .hhero h1{font-size:clamp(60px,9vw,130px);line-height:.95}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.stats div{border:2px solid var(--ink);border-radius:12px;padding:14px 18px;font-weight:600}
+.stats div:first-child{background:var(--blue);border-color:var(--blue)}
+.algos{display:grid;gap:14px;margin-top:6px}
+.al{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 16px;align-items:center}
+.al .nm{font:28px var(--head)}
+.al .hv{font:14px/1.45 var(--mono);word-break:break-all;background:#f4f6f8;border-radius:8px;padding:8px 10px}
+.al .hv .x{background:var(--ink);color:#fff;border-radius:2px}
+.al .meta{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13.5px}
+.len{height:10px;background:var(--blue);border-radius:5px}
+.pill{border:2px solid var(--ink);border-radius:999px;padding:1px 10px;font-weight:600;font-size:12.5px}
+.pill.w{border-color:var(--bad);color:var(--bad)}.pill.g{background:var(--blue);border-color:var(--blue)}
+.tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:22px 0 16px;position:relative}
+.tl::before{content:"";position:absolute;left:4%;right:4%;top:34px;height:3px;background:var(--ink)}
+.tl button{position:relative;display:grid;justify-items:center;gap:8px;border:0;background:none;padding:0;text-align:center;font-weight:600;font-size:14px;line-height:1.25}
+.tl button i{width:68px;height:68px;border-radius:50%;border:3px solid var(--ink);background:#fff;display:grid;place-items:center;font:28px var(--head);font-style:normal}
+.tl button[aria-pressed=true] i{background:var(--blue);border-color:var(--blue)}
+.tl button small{font-weight:400;color:var(--mute);font-size:12.5px}
+.det{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;border:2px solid var(--ink);border-radius:14px;padding:20px 22px;animation:in .3s}
+.det h3{font-size:30px;margin-bottom:10px}
+.det dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px 14px;margin:0;font-size:15px}
+.det dt{font-weight:700}.det dd{margin:0}
+.res{display:inline-block;background:var(--blue);font-weight:700;padding:2px 10px;border-radius:4px}
+.res.no{background:var(--ink);color:#fff}
+.e01vis svg{width:100%;height:auto;display:block}
+.e01vis .zone{transition:opacity .3s,stroke-width .3s}
+.dim .zone:not(.lit){opacity:.25}
+.tamper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.tamper div{border:2px solid var(--ink);border-radius:12px;padding:12px 14px}
+.tamper b{display:block;font-size:13px;color:var(--mute);font-weight:600;margin-bottom:4px}
+.tamper code{font-size:14px;word-break:break-all}
+.tamper .v{font:clamp(30px,3.4vw,46px)/1 var(--head);text-transform:uppercase}
+.tamper .bad{background:var(--ink);color:#fff;border-color:var(--ink)}.tamper .bad b{color:#cfd6df}
+.tamper .good{background:var(--blue);border-color:var(--blue)}
+.md5s{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:20px 0}
+.md5s button{display:grid;gap:6px;justify-items:center;text-align:center;font-weight:600;font-size:14px;padding:14px 8px;border-color:var(--line)}
+.md5s button[aria-pressed=true]{border-color:var(--ink);background:var(--pale)}
+.md5s svg{width:64px;height:48px}
+.md5d{border-left:5px solid var(--blue);padding:8px 16px;font-size:16px;min-height:56px}
+.all td:nth-child(3){font:13px var(--mono);word-break:break-all}
+.cp{min-height:32px;padding:2px 10px;font-size:12.5px;border-width:1.5px}
+@media(max-width:900px){#pg-hash .hhero,.det{grid-template-columns:minmax(0,1fr)}.tl{grid-template-columns:repeat(2,minmax(0,1fr))}.tl::before{display:none}.tamper,.md5s{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<section id="h0" data-t="Hash evidence" class="hstart">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg><svg class="deco bl" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap hhero">
+    <div>
+      <div class="kick"><b>Part 2</b> · Integrity</div>
+      <h1>Hash<br>Evidence</h1>
+      <div class="rule" style="height:4px;background:var(--ink);width:min(420px,80%);margin:24px 0 16px"></div>
+      <p class="q" style="font-size:clamp(20px,2.2vw,26px);font-weight:600;max-width:28ch">How do we prove our evidence never changed?</p>
+    </div>
+    <div class="stats">
+      <div><span class="big">2/2</span>images verified: SUCCESS</div>
+      <div><span class="big">3/3</span>recovered files identical</div>
+      <div><span class="big">5</span>points where we hashed</div>
+      <div><span class="big">3</span>algorithms: MD5 · SHA-1 · SHA-256</div>
+    </div>
+  </div>
+</section>
+
+<section id="h1" data-t="What a hash is">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Basics</b> · Digital fingerprint</div>
+    <h2>What a hash is</h2>
+    <div class="chips"><span>any data in</span><span>fixed-length code out</span><span>one bit changes, everything changes</span><span>can't be reversed</span></div>
+    <div class="row" style="align-items:center"><input id="hin" value="Deleted doesn't mean gone" aria-label="Text to hash" style="max-width:520px"><button id="hflip">Change one character</button><span class="note" id="hnote">all three calculated live</span></div>
+    <div class="algos" id="algos"></div>
+  </div>
+</section>
+
+
+<style>
+.atabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.atabs button{font-size:17px;min-width:120px}
+.atabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.ax{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr);gap:26px;align-items:start;animation:in .3s}
+.axl .anm{font:clamp(60px,8vw,110px)/.95 var(--head)}
+.axl .full{font-size:17px;font-weight:600;margin:6px 0 12px}
+.hexgrid{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0}
+.hexgrid i{width:16px;height:22px;border-radius:3px;background:var(--blue);font:600 11px/22px var(--mono);text-align:center;font-style:normal}
+.axl .facts2{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tile{border:2px solid var(--ink);border-radius:12px;padding:12px 16px;font-size:15px}
+.tile h4{margin:0 0 6px;font:22px var(--head);text-transform:uppercase;display:flex;gap:8px;align-items:center}
+.tile h4 svg{width:24px;height:24px}
+.tile ul{margin:0;padding-inline-start:18px;display:grid;gap:4px}
+.tile.find{grid-column:1/-1}
+.tile .term{margin-top:8px;font-size:13px}.tile .term pre{min-height:0;padding:10px 12px}
+.ours{grid-column:1/-1;background:var(--pale);border-color:var(--blue2)}
+.why{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:20px}
+.meter{display:grid;grid-template-columns:110px repeat(3,minmax(0,1fr));gap:8px 12px;align-items:center;font-size:14px}
+.meter .h{font-weight:700}.meter .n{font:24px var(--head)}
+.dots{display:flex;gap:4px}.dots i{width:100%;height:16px;border-radius:3px;background:#eef1f4}.dots i.on{background:var(--blue)}.dots.r i.on{background:var(--ink)}
+.roles{display:grid;gap:12px}
+.role{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;align-items:center;border:2px solid var(--ink);border-radius:12px;padding:12px 14px}
+.role svg{width:56px;height:56px}.role b{font:24px var(--head);display:block}
+.locks{display:flex;gap:10px;align-items:center;margin-top:18px;font-weight:600;font-size:16px}
+.locks svg{width:40px;height:48px}
+@media(max-width:900px){.ax,.why{grid-template-columns:minmax(0,1fr)}.tiles{grid-template-columns:minmax(0,1fr)}.meter{grid-template-columns:80px repeat(3,minmax(0,1fr))}}
+</style>
+<section id="h1b" data-t="The 3 hashes">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Meet them</b> · MD5 · SHA-1 · SHA-256</div>
+    <h2>The 3 hashes</h2>
+    <div class="atabs" id="atabs"></div>
+    <div id="apane"></div>
+  </div>
+</section>
+<section id="h1c" data-t="Why 3?">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Why not just one?</b></div>
+    <h2>Why 3 hashes?</h2>
+    <div class="why">
+      <div>
+        <div class="meter" id="meter"></div>
+        <p class="note" style="margin-top:10px">Ratings are a simple comparison, not measurements.</p>
+        <div class="locks"><svg viewBox="0 0 40 48"><rect x="3" y="20" width="34" height="25" rx="4" fill="#6aaee6" stroke="#111" stroke-width="3"/><path d="M10 20v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#111" stroke-width="3"/></svg><svg viewBox="0 0 40 48"><rect x="3" y="20" width="34" height="25" rx="4" fill="#9cc9ee" stroke="#111" stroke-width="3"/><path d="M10 20v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#111" stroke-width="3"/></svg><svg viewBox="0 0 40 48"><rect x="3" y="20" width="34" height="25" rx="4" fill="#111" stroke="#111" stroke-width="3"/><path d="M10 20v-6a10 10 0 0 1 20 0v6" fill="none" stroke="#111" stroke-width="3"/></svg><span>Faking one fingerprint is hard. Faking three different ones for the same change is practically impossible.</span></div>
+      </div>
+      <div class="roles">
+        <div class="role"><svg viewBox="0 0 56 56"><rect x="6" y="10" width="44" height="36" rx="6" fill="#6aaee6" stroke="#111" stroke-width="3"/><path d="M14 22h28M14 30h20M14 38h24" stroke="#111" stroke-width="3"/></svg><div><b>MD5 · the standard</b>What the tools speak: E01 images, ewfverify, Autopsy's Hash Lookup and the NSRL / known-bad hash sets all use it.</div></div>
+        <div class="role"><svg viewBox="0 0 56 56"><circle cx="20" cy="28" r="14" fill="#9cc9ee" stroke="#111" stroke-width="3"/><circle cx="36" cy="28" r="14" fill="none" stroke="#111" stroke-width="3"/></svg><div><b>SHA-1 · the second check</b>Stored in the E01 next to the MD5, so the image is checked by two different algorithms.</div></div>
+        <div class="role"><svg viewBox="0 0 56 56"><path d="M28 6l20 8v12c0 13-9 22-20 26C17 48 8 39 8 26V14z" fill="#111"/><path d="M19 28l6 6 12-12" stroke="#fff" stroke-width="4" fill="none"/></svg><div><b>SHA-256 · the strong one</b>No known collisions. Covers us if anyone questions MD5's weakness.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="h2" data-t="Where we hashed">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>What we did</b> · 5 checkpoints</div>
+    <h2>Where we hashed</h2>
+    <div class="tl" id="tl5"></div>
+    <div id="det"></div>
+  </div>
+</section>
+
+<section id="h3" data-t="Data vs container">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap two">
+    <div>
+      <div class="kick"><b>How</b> · Two different fingerprints</div>
+      <h2>Data hash vs file hash</h2>
+      <div class="row"><button id="zMd5" class="go">MD5: the USB data</button><button id="zSha">SHA-256: the whole E01 file</button></div>
+      <div class="md5d" id="zTxt"></div>
+    </div>
+    <div class="e01vis dim" id="e01vis"><svg viewBox="0 0 460 330" role="img" aria-label="E01 file containing headers, compressed data and stored hashes">
+      <rect class="zone z2" x="10" y="10" width="440" height="310" rx="16" fill="#e8f3fc" stroke="#111" stroke-width="3"/>
+      <text x="30" y="42" font-family="Anton,Impact,sans-serif" font-size="24">IS1489_USB_A_afterdelete_JPEG.E01</text>
+      <g class="zone z2"><rect x="30" y="60" width="400" height="38" rx="8" fill="#fff" stroke="#111" stroke-width="2"/><text x="44" y="85" font-family="JetBrains Mono,monospace" font-size="14">header: case no., examiner, date</text></g>
+      <g class="zone z1"><rect x="30" y="110" width="400" height="140" rx="10" fill="#6aaee6" stroke="#111" stroke-width="3"/>
+        <text x="230" y="150" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="26">USB DATA · 512 MB</text>
+        <text x="230" y="230" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="13">every sector of the drive (compressed in chunks)</text></g>
+      <g class="zone z1"><rect x="30" y="262" width="400" height="42" rx="8" fill="#111"/><text x="44" y="289" font-family="JetBrains Mono,monospace" font-size="13" fill="#fff">stored MD5 + SHA-1 (written by ewfacquire)</text></g>
+    </svg></div>
+  </div>
+</section>
+
+<section id="h4" data-t="Tamper test">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Why it works</b> · What if someone changed the evidence?</div>
+    <h2>Tamper test</h2>
+    <div class="row"><button class="go" id="tBad">Change one bit in Image A</button><button id="tFix">Undo</button></div>
+    <div class="tamper">
+      <div><b>Stored MD5 (from ewfacquire)</b><code>72e72d50ebbfd2ee5c70180d15427fab</code></div>
+      <div id="tCalc"><b>Calculated now (ewfverify)</b><code>72e72d50ebbfd2ee5c70180d15427fab</code></div>
+      <div id="tRes" class="good"><b>Result</b><span class="v">SUCCESS</span></div>
+    </div>
+    <p class="note">Simulation: the changed value is made up to show the effect. Our real images were never altered.</p>
+  </div>
+</section>
+
+<section id="h5" data-t="How MD5 works">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Inside the algorithm</b> · What ewfverify does to every byte</div>
+    <h2>How MD5 works</h2>
+    <div class="md5s" id="md5s"></div>
+    <div class="md5d" id="md5d"></div>
+  </div>
+</section>
+
+<section id="h6" data-t="All our hashes">
+  <svg class="deco tr" viewBox="0 0 260 260" aria-hidden="true"></svg><svg class="deco bl" viewBox="0 0 260 260" aria-hidden="true"></svg>
+  <div class="wrap">
+    <div class="kick"><b>Reference</b> · Every value from our project</div>
+    <h2>All our hashes</h2>
+    <table class="t all" style="margin-top:20px">
+      <tr><th>What</th><th>Algorithm · tool</th><th>Value</th><th>Result</th></tr>
+      <tr><td>Image A (after delete)</td><td>MD5 · ewfacquire / ewfverify</td><td>72e72d50ebbfd2ee5c70180d15427fab</td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Image B (after format)</td><td>MD5 · ewfacquire / ewfverify</td><td>89e61832e2ea2c85e1d693780006ddf0</td><td class="ok">SUCCESS</td></tr>
+      <tr><td>Image A E01 file</td><td>SHA-256 · sha256sum</td><td>19c6dbbd3cae8123b178c260b3410f609ea1a07b26d9268f4bd9a6b51bba42ac</td><td>recorded</td></tr>
+      <tr><td>Image B E01 file</td><td>SHA-256 · sha256sum</td><td>cac94413ed4d85e8814ed5fda7865bd9fa58f90688f9b891e378aa6da4bdf8c3</td><td>recorded</td></tr>
+      <tr><td>holiday_photo.jpg ↔ f0097352.exe</td><td>MD5 · Autopsy</td><td>c83acc0a219ac1852fd8bf74ae022936</td><td class="ok">Identical</td></tr>
+      <tr><td>project_archive.zip ↔ f0097472_meeting_notes.zip</td><td>MD5 · Autopsy</td><td>0812ae9bda5b2474…</td><td class="ok">Identical</td></tr>
+      <tr><td>secret_plans.zip ↔ f0097480_confidential_notes.zip</td><td>MD5 · Autopsy</td><td>cedd8f72da5f18bd…</td><td class="ok">Identical</td></tr>
+    </table>
+    <p class="punch">Matching hashes: nothing changed, nothing lost.</p>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const hx=n=>n.toString(16).toUpperCase().padStart(2,'0');
+const slow=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* ---------- corner line-art ---------- */
+const deco=Array.from({length:7},(_,i)=>{const o=i*13;return `<path d="M${-10} ${70+o} H${90-o*.3} Q${120-o*.2} ${70+o} ${135-o*.1} ${45+o*.8} L${200+o*.2} ${-20}" fill="none" stroke="#6aaee6" stroke-width="2.2"/>`}).join('');
+document.querySelectorAll('.deco').forEach(s=>s.innerHTML=deco);
+
+/* ---------- rail ---------- */
+let secs=[],links=[],page='pg-main';
+const allSecs=[...document.querySelectorAll('main section')];
+function buildRail(){secs=[...document.querySelectorAll(`#${page} section`)];
+ $("rail").innerHTML=secs.map((s,i)=>`<a href="#${s.id}" data-i="${i}"><span>${s.dataset.t}</span><b>${i}</b></a>`).join('');links=[...$("rail").children]}
+const io=new IntersectionObserver(es=>{es.forEach(e=>{const i=secs.indexOf(e.target);if(e.isIntersecting&&i>=0)links.forEach((a,k)=>{a.classList.toggle('on',k===i);if(k<i)a.classList.add('seen')})})},{rootMargin:"-45% 0px -50% 0px"});
+allSecs.forEach(s=>io.observe(s));
+function setPage(p,target){if(p!==page){page=p;document.querySelectorAll('body>main').forEach(m=>m.hidden=m.id!==p);buildRail()}
+ document.querySelectorAll('#top nav a').forEach(a=>{if(a.dataset.p===p)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+ (target||secs[0]).scrollIntoView({behavior:'instant'})}
+function route(){const h=location.hash.slice(1);const el=h&&document.getElementById(h);
+ if(h==='hash-evidence')setPage('pg-hash');else if(h==='investigation'||!h)setPage('pg-main');
+ else if(el&&el.closest('main'))setPage(el.closest('main').id,el)}
+buildRail();
+addEventListener('scroll',()=>{const h=document.documentElement;$("bar").style.width=(h.scrollTop/(h.scrollHeight-h.clientHeight)*100)+'%'},{passive:true});
+function curSec(){const y=innerHeight*.45;let k=0;secs.forEach((s,i)=>{if(s.getBoundingClientRect().top<=y)k=i});return k}
+
+
+/* ---------- 1 photos ---------- */
+$("bConv").onclick=()=>{$("fJpg").classList.remove('ghost');$("fJpg").classList.add('live');$("fHeic").classList.remove('live');
+ $("fJpg").querySelectorAll('[hidden]').forEach((e,i)=>setTimeout(()=>e.hidden=false,300+i*300));$("bConv").disabled=true};
+$("bConvR").onclick=()=>{$("fJpg").className='fcard ghost';$("fHeic").className='fcard live';$("fJpg").querySelectorAll('.same,.note').forEach(e=>{if(e.closest('dd'))e.hidden=true});$("bConv").disabled=false};
+
+/* ---------- 2 build ---------- */
+const PH=['#6aaee6','#9cc9ee'];
+const FILES=[...Array.from({length:8},(_,i)=>({n:`IMG_37xx.jpeg #${i+1}`,c:PH[i%2],len:9})),{n:'holiday_photo.jpg',c:'#111',len:4},{n:'secret_plans.zip',c:'#5d6470',len:5},{n:'project_archive.zip',c:'#2a78bf',len:6}];
+const NC=128,owner=new Array(NC).fill(-1);let p=2;FILES.forEach((f,i)=>{f.from=p;for(let k=0;k<f.len&&p<NC;k++)owner[p++]=i;p+=1});
+$("clus").innerHTML=Array.from({length:NC},(_,c)=>`<div id="k${c}"></div>`).join('');
+const STEPS=[['1. Copy 11 files',''],['2. Delete all 11',''],['3. Image A (E01)','img'],['4. Quick format',''],['5. Image B (E01)','img']];
+let bs=0;
+function drawBuild(){
+ $("pipe").innerHTML=STEPS.map((s,i)=>`<button class="${s[1]} ${i<bs?'done':''} ${i===bs?'now':''}" data-i="${i}" ${i>bs?'disabled':''}><span>${s[0]}</span><span>${i<bs?'✓':i===bs?'click':''}</span></button>`).join('');
+ const st=['Empty drive','11 files copied: index entries + data','Deleted: entries marked as deleted (first byte → E5). Data untouched.','Image A captured: the drive after deletion','Quick format: the index is wiped. Data still untouched.','Image B captured: the drive after formatting'];
+ $("dstate").textContent=st[bs];
+ if(bs===0)$("fat").innerHTML='<div class="empty">no entries</div>';
+ else if(bs>=4)$("fat").innerHTML='<div class="empty">no entries: a new, empty index was written</div>';
+ else $("fat").innerHTML=FILES.map(f=>`<div class="${bs>=2?'del':''}" style="--c:${f.c}"><i></i>${f.n}</div>`).join('');
+ for(let c=0;c<NC;c++){const e=$("k"+c),o=owner[c];e.className=bs>=1&&o>=0?'f':'';e.style.setProperty('--c',o>=0?FILES[o].c:'');if(bs>=4&&o>=0)e.classList.add('fade')}
+ $("imgs").innerHTML=(bs>=3?`<div class="e01"><b>Image A</b>IS1489_USB_A_afterdelete_JPEG.E01</div>`:'')+(bs>=5?`<div class="e01"><b>Image B</b>IS1489_USB_B_afterformat_JPEG.E01</div>`:'')}
+$("pipe").addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const i=+b.dataset.i;if(i===bs){bs++;drawBuild()}else if(i<bs){bs=i;drawBuild()}});
+drawBuild();
+
+/* ---------- 3 hashing ---------- */
+function sha256(msg){
+ const K=[],H=[];const fr=x=>((x-Math.floor(x))*4294967296)|0;
+ for(let n=2,c=0;c<64;n++){let q=true;for(let d=2;d*d<=n;d++)if(n%d===0){q=false;break}if(q){if(c<8)H[c]=fr(Math.sqrt(n));K[c]=fr(Math.cbrt(n));c++}}
+ const l=msg.length,L=((l+9+63)>>6)<<6,m=new Uint8Array(L);m.set(msg);m[l]=0x80;
+ const dv=new DataView(m.buffer);dv.setUint32(L-4,(l*8)>>>0);dv.setUint32(L-8,Math.floor(l*8/4294967296));
+ const w=new Int32Array(64),r=(x,n)=>(x>>>n)|(x<<(32-n));
+ for(let i=0;i<L;i+=64){
+  for(let t=0;t<16;t++)w[t]=dv.getInt32(i+t*4);
+  for(let t=16;t<64;t++){const a=w[t-15],b=w[t-2];w[t]=(w[t-16]+(r(a,7)^r(a,18)^(a>>>3))+w[t-7]+(r(b,17)^r(b,19)^(b>>>10)))|0}
+  let [a,b,c,d,e,f,g,h]=H;
+  for(let t=0;t<64;t++){const t1=(h+(r(e,6)^r(e,11)^r(e,25))+((e&f)^(~e&g))+K[t]+w[t])|0,t2=((r(a,2)^r(a,13)^r(a,22))+((a&b)^(a&c)^(b&c)))|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=b;b=a;a=(t1+t2)|0}
+  [a,b,c,d,e,f,g,h].forEach((v,k)=>H[k]=(H[k]+v)|0)}
+ return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+const enc=new TextEncoder();let lastH='';
+function upd(prev){const h=sha256(enc.encode($("htxt").value));
+ if(prev&&prev!==h){$("hout").innerHTML=[...h].map((ch,i)=>ch===prev[i]?ch:`<span class="x">${ch}</span>`).join('');const n=[...h].filter((ch,i)=>ch!==prev[i]).length;$("hdiff").textContent=`${n} of 64 characters changed after a tiny edit.`}
+ else{$("hout").textContent=h;$("hdiff").textContent='SHA-256 of the text above, calculated live.'}lastH=h}
+$("htxt").addEventListener('input',()=>upd(lastH));
+$("bBit").onclick=()=>{const v=$("htxt").value;if(!v)return;const i=v.length-1;$("htxt").value=v.slice(0,i)+String.fromCharCode(v.charCodeAt(i)^1);upd(lastH)};
+upd();
+const MD5={A:'72e72d50ebbfd2ee5c70180d15427fab',B:'89e61832e2ea2c85e1d693780006ddf0'};
+$("bVer").onclick=async()=>{$("bVer").disabled=true;const pre=$("tv");pre.innerHTML='';const wait=ms=>new Promise(r=>setTimeout(r,slow?0:ms));
+ const rows=$("proof").rows;
+ for(const [k,f,ri] of [['A','IS1489_USB_A_afterdelete_JPEG.E01',1],['B','IS1489_USB_B_afterformat_JPEG.E01',2]]){
+  pre.innerHTML+=`<span class="p">$</span> ewfverify ${f}\nVerify started…\n`;await wait(500);
+  await wait(600);pre.innerHTML+=`Status: 100% completed\n`;
+  pre.innerHTML+=`MD5 hash stored in file:      <span class="y">${MD5[k]}</span>\nMD5 hash calculated over data: <span class="y">${MD5[k]}</span>\n<span class="p">ewfverify: SUCCESS</span>\n\n`;
+  const c=rows[ri].cells;c[2].textContent=MD5[k];c[2].className='';c[3].textContent='SUCCESS';c[3].className='ok';await wait(400)}};
+
+/* ---------- Autopsy window ---------- */
+function hexDump(arr,start,marks){let o='';for(let i=0;i<arr.length;i+=16){const row=arr.slice(i,i+16),in_=k=>marks.some(([a,z])=>k>=a&&k<z);
+ const h=row.map((b,j)=>in_(i+j)?`<mark>${hx(b)}</mark>`:hx(b)).join(' ');
+ const a=row.map((b,j)=>{const ch=b>=32&&b<127?esc(String.fromCharCode(b)):'.';return in_(i+j)?`<mark>${ch}</mark>`:ch}).join('');
+ o+=`${(start+i).toString(16).toUpperCase().padStart(8,'0')}  ${h}  ${a}\n`}return `<pre class="hex">${o}</pre>`}
+const EXE=new Array(128).fill(0);[0x4D,0x5A,0x90,0,3,0,0,0,4,0,0,0,0xFF,0xFF,0,0,0xB8].forEach((v,i)=>EXE[i]=v);EXE[0x18]=0x40;EXE[0x3C]=0x80;
+[0x0E,0x1F,0xBA,0x0E,0x00,0xB4,0x09,0xCD,0x21,0xB8,0x01,0x4C,0xCD,0x21].forEach((v,i)=>EXE[0x40+i]=v);
+[..."This program cannot be run in DOS mode.\r\r\n$"].forEach((ch,i)=>EXE[0x4E+i]=ch.charCodeAt(0));
+const IA='IS1489_USB_A_afterdelete_JPEG.E01',IB='IS1489_USB_B_afterformat_JPEG.E01';
+const TREE=[[0,'Data Sources','ds'],[1,IA,'ia'],[2,'vol (FAT32): EVIDENCE','va'],[1,IB,'ib'],[2,'vol (FAT32): EVIDENCE','vb'],[3,'$CarvedFiles (13)','carved'],[3,'$Unalloc','unalloc'],
+ [0,'File Views','fv'],[1,'File Types','ftp'],[1,'Deleted Files','del'],[0,'Data Artifacts','da'],[1,'Metadata','meta'],[0,'Analysis Results','ar'],[1,'EXIF Metadata (16)','exif'],[1,'Encryption Detected (1)','enc'],[1,'Extension Mismatch Detected (1)','mis'],[1,'Hashset Hits (1)','hset'],[1,'Keyword Hits','kw'],[0,'Tags','tags'],[1,'Notable Item','notable'],[0,'Reports','rep']];
+const TOOLS=['Add Data Source','Images/Videos','Communications','Geolocation','Timeline','Discovery','Generate Report','Close Case'];
+const VT=['Hex','Text','Application','File Metadata','Data Artifacts','Analysis Results','Context','Annotations','Other Occurrences'];
+const R=(cls,...c)=>({cls,c});
+const dlg=(t,inner,b=['Cancel','Next >'])=>`<div class="dlg"><div><h4>${t}</h4><div class="in">${inner}</div><div class="btns">${b.map((x,i)=>`<span class="${i===b.length-1?'pri':''}">${x}</span>`).join('')}</div></div></div>`;
+const fld=(k,v)=>`<div class="fld"><span>${k}</span><span>${v}</span></div>`;
+const kv=o=>`<div class="kv">${Object.entries(o).map(([k,v])=>`<span>${k}</span><span>${v}</span>`).join('')}</div>`;
+function aw(w){
+ const tree=w.pre?TREE.filter(t=>t[0]===0).map(t=>`<div>▸ ${t[1]}</div>`).join(''):TREE.map(([d,l,id])=>`<div class="${w.sel===id?'sel':''}" style="padding-left:${6+d*14}px">${d<3?'▾ ':''}${esc(l)}</div>`).join('');
+ const right=`<div class="right"><div class="tbl">${w.cols?`<table><tr>${w.cols.map(c=>`<th>${c}</th>`).join('')}</tr>${w.rows.map(r=>`<tr class="${r.cls}">${r.c.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`:''}</div>
+  <div class="vw"><div class="vtabs">${VT.map(t=>`<span class="${w.vtab===t?'on':''}">${t}</span>`).join('')}</div><div class="view">${w.view||''}</div></div></div>`;
+ return `<div class="aw"><div class="tb"><span>${w.noCase?'Autopsy 4.23.1':'IS1489_demo - Autopsy 4.23.1'}</span><span>— ☐ ✕</span></div>
+ <div class="mn"><span>Case</span><span>View</span><span>Tools</span><span>Window</span><span>Help</span></div><div class="tools">${TOOLS.map(t=>`<span class="${w.tool===t?'on':''}">${t}</span>`).join('')}</div>
+ <div class="body"><div class="tree">${w.noCase?'':tree}</div>${right}</div><div class="status"><span>${w.status||''}</span><span>${w.noCase?'':'Case: IS1489_demo'}</span></div>${w.dlg||''}</div>`}
+const PHOTOS=Array.from({length:8},()=>'IMG_37xx.jpeg');
+const MODS=['Hash Lookup','File Type Identification','Extension Mismatch Detector','Embedded File Extractor','Encryption Detection','Picture Analyzer','PhotoRec Carver','Keyword Search'];
+const AP=[
+ [ {t:"Create the case",cap:"Case → New Case: IS1489_demo.",w:{pre:1,noCase:1,dlg:dlg("New Case Information",fld("Case Name","IS1489_demo")+fld("Case Type","Single-User")+fld("Case Number","IS1489")+fld("Examiner","Layan Alajmi"))}},
+   {t:"Add both images",cap:"Disk Image → Image A, then Image B.",w:{pre:1,tool:'Add Data Source',dlg:dlg("Add Data Source: Disk Image or VM File",fld("Path",IA)+fld("Then",IB)+fld("Time zone","(GMT+3:00) Asia/Riyadh")+fld("Sector size","Auto Detect"))}},
+   {t:"Choose ingest modules",cap:"8 modules, matched to our tests.",w:{pre:1,tool:'Add Data Source',dlg:dlg("Configure Ingest",`<div class="chk">${MODS.map(m=>`<span>☑ ${m}</span>`).join('')}</div>`)}},
+   {t:"Ingest finishes",cap:"Results fill the tree.",w:{sel:'ds',status:'Ingest complete on both data sources',cols:['Name','Type','Size','Time Zone'],rows:[R('',IA,'E01 image','512 MB','Asia/Riyadh'),R('',IB,'E01 image','512 MB','Asia/Riyadh')],vtab:'File Metadata',view:`<div class="bar" style="margin:6px 0 10px"><i></i></div>Results are grouped under <b>Data Artifacts</b>, <b>Analysis Results</b> and <b>Tags</b>.`}} ],
+ [ {t:"Image A: names still there",cap:"Only deleted: all 11 files, names intact.",
+    w:{sel:'va',cols:['Name','Modified','Flags'],rows:[...PHOTOS.map(n=>R('',n,'2026-11-12','Unallocated (deleted)')),R('hi','holiday_photo.jpg','2026-11-12','Unallocated (deleted)'),R('','secret_plans.zip','2026-11-12','Unallocated (deleted)'),R('','project_archive.zip','2026-11-12','Unallocated (deleted)')],vtab:'File Metadata',view:kv({'Files listed':'11 of 11','Names':'kept','Dates':'kept'})}},
+   {t:"Image B: the index is empty",cap:"Formatted: no files. Only raw space left.",
+    w:{sel:'vb',cols:['Name','Size','Flags'],rows:[R('mut','$CarvedFiles','0','virtual'),R('mut','$OrphanFiles','0','virtual'),R('','$Unalloc','~512 MB','virtual')],vtab:'Hex',view:'<span style="color:#777">No user files in the file system.</span>'}},
+   {t:"PhotoRec carves the data",cap:"Scans for signatures: FF D8 FF · MZ · PK.",
+    w:{sel:'unalloc',cols:['Name','Size'],rows:[R('sel','Unalloc_1_…','~512 MB')],vtab:'Hex',view:hexDump([...new Array(32).fill(0),0xFF,0xD8,0xFF,0xE1,0x1C,0x45,0x45,0x78,0x69,0x66,0,0,0x4D,0x4D,0,0x2A,...new Array(16).fill(0)],0x41FE0,[[32,36],[38,42]]),status:'PhotoRec Carver: running…'}},
+   {t:"13 files carved",cap:"13 files back, all 8 photos. New names, same content.",
+    w:{sel:'carved',status:'PhotoRec Carver: 13 files carved',cols:['Name','MIME Type','Note'],rows:[R('','f00xxxxx.jpg × 8','image/jpeg','all 8 photos, EXIF intact'),R('hi','f0097352.exe','application/x-dosexec','holiday_photo.jpg'),R('','f0097472_meeting_notes.zip','application/zip','project_archive.zip'),R('','f0097480_confidential_notes.zip','application/zip','secret_plans.zip'),R('mut','+ 2 more carved files','','')],vtab:'Application',view:'Carving ignores names and reads content, which is why the disguised photo came back as <b>.exe</b>.'}} ]];
+const apStep=AP.map(()=>0);
+document.querySelectorAll('[data-ap]').forEach(g=>{const i=+g.dataset.ap;
+ g.querySelector('.stps').addEventListener('click',e=>{const b=e.target.closest('button');if(b){apStep[i]=+b.dataset.k;renderAP(i)}});renderAP(i)});
+function renderAP(i){const g=document.querySelector(`[data-ap="${i}"]`),st=AP[i],k=apStep[i];
+ g.querySelector('.stps').innerHTML=st.map((x,j)=>`<li><button data-k="${j}" ${j===k?'aria-current="step"':''}><b>${j+1}</b><span>${x.t}</span><span class="cap">${x.cap}</span></button></li>`).join('')+(k<st.length-1?`<li><button class="go" data-k="${k+1}" style="display:block;text-align:center">Next step →</button></li>`:'');
+ g.querySelector('.awin').innerHTML=aw(st[k].w);
+ const t=g.querySelector('.aw .tree'),se=t&&t.querySelector('.sel');if(se)t.scrollTop=Math.max(0,se.offsetTop-t.clientHeight/2)}
+
+/* ---------- 6 same hash ---------- */
+const PAIRS=[{a:'holiday_photo.jpg',b:'f0097352.exe',h:'c83acc0a219ac1852fd8bf74ae022936'},{a:'project_archive.zip',b:'f0097472_meeting_notes.zip',h:'0812ae9bda5b2474…'},{a:'secret_plans.zip',b:'f0097480_confidential_notes.zip',h:'cedd8f72da5f18bd…'}];
+const bOrder=[2,0,1];let pick=null;const solved=new Set();
+function drawMatch(){
+ $("mA").innerHTML='<h4>Image A file (deleted)</h4>'+PAIRS.map((p,i)=>`<button class="mf ${pick===i?'on':''} ${solved.has(i)?'done':''}" data-a="${i}">${p.a}<span>${solved.has(i)?'✓':''}</span></button>`).join('');
+ $("mB").innerHTML='<h4>Image B carved file (formatted)</h4>'+bOrder.map(i=>`<button class="mf ${solved.has(i)?'done':''}" data-b="${i}">${PAIRS[i].b}<span>${solved.has(i)?'✓':''}</span></button>`).join('')}
+$("mA").addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;pick=+b.dataset.a;drawMatch();$("mres").innerHTML=`<b>${PAIRS[pick].a}</b> selected. Which carved file is it? The names don't help, so compare hashes.`});
+$("mB").addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const j=+b.dataset.b;
+ if(pick===null){$("mres").textContent='Choose a file on the left first.';return}
+ const A=PAIRS[pick],B=PAIRS[j];
+ if(j===pick){solved.add(j);$("mres").innerHTML=`MD5 of ${A.a}<br>${A.h}<br>MD5 of ${B.b}<br>${B.h}<br><span class="eq">✓ Identical: same bytes</span>`}
+ else $("mres").innerHTML=`MD5 of ${A.a}: ${A.h}<br>MD5 of ${B.b}: ${B.h}<br><b>Different hashes: not the same file.</b> Try another.`;
+ pick=null;drawMatch()});
+drawMatch();
+
+/* ---------- 7 test files ---------- */
+const ICO={exe:'<svg viewBox="0 0 44 52"><path d="M3 3h26l12 12v34H3z" fill="#fff" stroke="#111" stroke-width="3"/><text x="22" y="38" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="11" font-weight="700">MZ</text></svg>',
+ lock:'<svg viewBox="0 0 44 52"><rect x="5" y="22" width="34" height="27" rx="4" fill="#6aaee6" stroke="#111" stroke-width="3"/><path d="M12 22v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#111" stroke-width="3"/><circle cx="22" cy="35" r="4" fill="#111"/></svg>',
+ zip:'<svg viewBox="0 0 44 52"><path d="M3 3h26l12 12v34H3z" fill="#e8f3fc" stroke="#111" stroke-width="3"/><path d="M20 6v30" stroke="#111" stroke-width="3" stroke-dasharray="4 3"/><rect x="15" y="34" width="10" height="9" rx="2" fill="#111"/></svg>'};
+const TESTS=[{i:'exe',n:'holiday_photo.jpg',trick:'Program disguised as a photo',mods:['Extension Mismatch Detector','Hash Lookup (known bad)'],rev:'Starts with <b>4D 5A “MZ”</b> (a program), not FF D8 FF.',hx:'4D 5A 90 00 03 00 … “This program cannot be run in DOS mode.”'},
+ {i:'lock',n:'secret_plans.zip',trick:'Password-locked ZIP',mods:['Encryption Detection'],rev:'Flagged as encrypted: look closer.',hx:'50 4B 03 04 · encryption flag set'},
+ {i:'zip',n:'project_archive.zip',trick:'Files hidden inside a ZIP',mods:['Embedded File Extractor','Keyword Search'],rev:'Opened the archive: <b>3 files</b> inside, now searchable.',hx:'50 4B 03 04 · 3 files inside'}];
+$("tests").innerHTML=TESTS.map((t,i)=>`<button class="tf" data-i="${i}">${ICO[t.i]}<span class="nm">${t.n}</span><span class="trick">${t.trick}</span><span class="cta">Reveal ↓</span><span class="rev">${t.mods.map(m=>`<span class="mod">${m}</span>`).join('')}<br>${t.rev}<div class="hx">${t.hx}</div></span></button>`).join('');
+$("tests").addEventListener('click',e=>{const b=e.target.closest('.tf');if(b){b.classList.toggle('open');const c=b.querySelector('.cta');c.textContent=b.classList.contains('open')?'Caught by:':'Reveal ↓'}});
+$("kwf").addEventListener('submit',e=>{e.preventDefault();const q=$("kwq").value.trim().toLowerCase();
+ $("kwres").innerHTML=!q?'':('confidential'.includes(q)&&q.length>=4)?`1 hit: “<mark>confidential</mark>” found in <b>confidential_notes.txt</b>, a file inside one of our archives.`:`No hits for “${esc(q)}” in our evidence. Try <b>confidential</b>.`});
+
+/* ---------- 8 map & timeline ---------- */
+const SPOTS=[[120,90],[175,120],[250,80],[320,140],[390,95],[300,230],[200,245],[430,220]];
+$("mapsvg").innerHTML=`<rect width="520" height="330" fill="#f5f8fb"/>
+ <g fill="#fff" stroke="#c9d3dd" stroke-width="2">${[[60,50,140,90],[230,40,120,70],[380,50,100,90],[60,180,120,110],[230,170,160,110],[410,170,80,120]].map(([x,y,w,h])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>`).join('')}</g>
+ <g stroke="#dfe4ea" stroke-width="14" fill="none"><path d="M0 155 H520"/><path d="M210 0 V330"/><path d="M370 0 V330"/></g>
+ <text x="14" y="318" font-family="Poppins,sans-serif" font-size="12" fill="#5d6470">Campus · Riyadh (illustrative)</text>
+ ${SPOTS.map(([x,y],i)=>`<g class="mp pa" style="transition-delay:${i*80}ms"><circle cx="${x-5}" cy="${y}" r="9" fill="#6aaee6" stroke="#111" stroke-width="2"/></g><g class="mp pb" style="transition-delay:${i*80}ms"><circle cx="${x+5}" cy="${y}" r="9" fill="#111" stroke="#fff" stroke-width="2"/></g>`).join('')}`;
+const tog=(cls,btn)=>{const on=!document.querySelector('.'+cls).classList.contains('on');document.querySelectorAll('.'+cls).forEach(g=>g.classList.toggle('on',on));btn.classList.toggle('go',on)};
+$("gA").onclick=()=>tog('pa',$("gA"));$("gB").onclick=()=>tog('pb',$("gB"));
+const T0=10*60+20,T1=12*60+5,pos=m=>((m-T0)/(T1-T0)*100);
+$("tline").innerHTML=`<div class="span" style="left:0;right:0"></div>`+[0,1,2,3,4,5,6,7].map(i=>`<div class="tk" style="left:${pos(T0+i*15)}%"></div>`).join('')+`<div class="lb" style="left:0%">10:20</div><div class="lb" style="left:100%">12:05</div>`;
+
+/* ---------- 9 reports ---------- */
+const REP={HTML:{f:'Reports/HTML Report/index.html',b:`<b>IS1489_demo: Notable Items</b><table class="xl" style="margin-top:8px"><tr><th>File</th><th>Tag</th><th>Why</th></tr><tr><td>holiday_photo.jpg</td><td>Notable Item</td><td>Extension mismatch, known-bad hash</td></tr><tr><td>secret_plans.zip</td><td>Notable Item</td><td>Encrypted</td></tr><tr><td>project_archive.zip</td><td>Notable Item</td><td>Embedded files</td></tr><tr><td>8 photos</td><td>Notable Item</td><td>EXIF GPS + date</td></tr></table><p class="note" style="margin-top:8px">Opens in any browser, with links to every tagged file.</p>`},
+ Excel:{f:'Reports/Excel Report/IS1489_demo.xlsx',b:`<table class="xl"><tr><th></th><th>A: File</th><th>B: MD5</th><th>C: Tag</th></tr><tr><th>1</th><td>holiday_photo.jpg</td><td>c83acc0a219a…</td><td>Notable Item</td></tr><tr><th>2</th><td>project_archive.zip</td><td>0812ae9bda5b…</td><td>Notable Item</td></tr><tr><th>3</th><td>secret_plans.zip</td><td>cedd8f72da5f…</td><td>Notable Item</td></tr></table><p class="note" style="margin-top:8px">One sheet per result type, easy to sort and filter.</p>`},
+ KML:{f:'Reports/KML Report/IS1489_demo.kml',b:`<pre style="margin:0;font:12.5px/1.5 var(--mono);white-space:pre-wrap">&lt;Placemark&gt;
+  &lt;name&gt;IMG_37xx.jpeg&lt;/name&gt;
+  &lt;TimeStamp&gt;2026-11-12T10:20&lt;/TimeStamp&gt;
+  &lt;Point&gt;&lt;coordinates&gt;lon,lat&lt;/coordinates&gt;&lt;/Point&gt;
+&lt;/Placemark&gt;</pre><p class="note" style="margin-top:8px">Opens in Google Earth: every photo as a pin.</p>`}};
+let rk='HTML';
+function drawRep(){$("ropts").innerHTML=Object.keys(REP).map(k=>`<button aria-pressed="${k===rk}" data-k="${k}" style="text-align:start"><svg class="rico" viewBox="0 0 34 40"><path d="M2 2h20l10 10v26H2z" fill="${k===rk?'#6aaee6':'#fff'}" stroke="currentColor" stroke-width="2.5"/><text x="17" y="30" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="8" font-weight="700" fill="currentColor">${k==='Excel'?'XLSX':k}</text></svg>${k}</button>`).join('');
+ $("rprev").innerHTML=`<div class="ph">${REP[rk].f}</div><div class="pb">${REP[rk].b}</div>`}
+$("ropts").addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){rk=b.dataset.k;drawRep()}});drawRep();
+
+/* ================= HASH PAGE ================= */
+function md5(msg){
+ const K=Array.from({length:64},(_,i)=>Math.floor(Math.abs(Math.sin(i+1))*4294967296)|0);
+ const S=[7,12,17,22,5,9,14,20,4,11,16,23,6,10,15,21];
+ const l=msg.length,L=((l+9+63)>>6)<<6,m=new Uint8Array(L);m.set(msg);m[l]=0x80;
+ const dv=new DataView(m.buffer);dv.setUint32(L-8,(l*8)>>>0,true);dv.setUint32(L-4,Math.floor(l*8/4294967296),true);
+ let a0=0x67452301,b0=0xefcdab89|0,c0=0x98badcfe|0,d0=0x10325476;
+ for(let o=0;o<L;o+=64){const M=Array.from({length:16},(_,j)=>dv.getInt32(o+j*4,true));let A=a0,B=b0,C=c0,D=d0;
+  for(let i=0;i<64;i++){let F,g;const r=i>>4;
+   if(r===0){F=(B&C)|(~B&D);g=i}else if(r===1){F=(D&B)|(~D&C);g=(5*i+1)%16}else if(r===2){F=B^C^D;g=(3*i+5)%16}else{F=C^(B|~D);g=(7*i)%16}
+   F=(F+A+K[i]+M[g])|0;A=D;D=C;C=B;const s=S[r*4+(i&3)];B=(B+((F<<s)|(F>>>(32-s))))|0}
+  a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0}
+ return [a0,b0,c0,d0].map(x=>{let h='';for(let k=0;k<4;k++)h+=((x>>>(k*8))&255).toString(16).padStart(2,'0');return h}).join('')}
+function sha1(msg){
+ const l=msg.length,L=((l+9+63)>>6)<<6,m=new Uint8Array(L);m.set(msg);m[l]=0x80;
+ const dv=new DataView(m.buffer);dv.setUint32(L-4,(l*8)>>>0);dv.setUint32(L-8,Math.floor(l*8/4294967296));
+ const H=[0x67452301,0xEFCDAB89|0,0x98BADCFE|0,0x10325476,0xC3D2E1F0|0],w=new Int32Array(80),rl=(x,n)=>(x<<n)|(x>>>(32-n));
+ for(let o=0;o<L;o+=64){for(let t=0;t<16;t++)w[t]=dv.getInt32(o+t*4);for(let t=16;t<80;t++)w[t]=rl(w[t-3]^w[t-8]^w[t-14]^w[t-16],1);
+  let [a,b,c,d,e]=H;
+  for(let t=0;t<80;t++){let f,k;if(t<20){f=(b&c)|(~b&d);k=0x5A827999}else if(t<40){f=b^c^d;k=0x6ED9EBA1}else if(t<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC|0}else{f=b^c^d;k=0xCA62C1D6|0}
+   const tmp=(rl(a,5)+f+e+k+w[t])|0;e=d;d=c;c=rl(b,30);b=a;a=tmp}
+  [a,b,c,d,e].forEach((v,i)=>H[i]=(H[i]+v)|0)}
+ return H.map(x=>(x>>>0).toString(16).padStart(8,'0')).join('')}
+
+const ALG=[{n:'MD5',f:md5,bits:128,p:'<span class="pill w">collisions known</span><span>used by ewfacquire / ewfverify and Autopsy</span>'},
+ {n:'SHA-1',f:sha1,bits:160,p:'<span class="pill w">weakened</span><span>also stored in our E01 images</span>'},
+ {n:'SHA-256',f:sha256,bits:256,p:'<span class="pill g">strong</span><span>our extra proof with sha256sum</span>'}];
+let prevH=null;
+function drawAlg(diff){const b=enc.encode($("hin").value);const out=ALG.map(a=>a.f(b));
+ $("algos").innerHTML=ALG.map((a,i)=>{const h=out[i],p=diff&&prevH?prevH[i]:null;const n=p?[...h].filter((c,k)=>c!==p[k]).length:0;
+  return `<div class="al"><span class="nm">${a.n}</span><div class="hv">${p?[...h].map((c,k)=>c===p[k]?c:`<span class="x">${c}</span>`).join(''):h}</div>
+  <div class="meta"><span class="len" style="width:${a.bits/256*220}px"></span><span>${a.bits}-bit · ${a.bits/4} hex</span>${a.p}${p?`<b>${n}/${a.bits/4} changed</b>`:''}</div></div>`}).join('');
+ prevH=out}
+$("hin").addEventListener('input',()=>drawAlg(true));
+$("hflip").onclick=()=>{const v=$("hin").value;if(!v)return;$("hin").value=v.slice(0,-1)+String.fromCharCode(v.charCodeAt(v.length-1)^1);drawAlg(true)};
+drawAlg(false);
+
+
+const IC={m:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#111" stroke-width="2.5"/><path d="M12 7v6M12 16v1" stroke="#111" stroke-width="2.5"/></svg>',
+ d:'<svg viewBox="0 0 24 24"><path d="M4 12h12M12 6l6 6-6 6" stroke="#111" stroke-width="2.5" fill="none"/></svg>',
+ f:'<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="#111" stroke-width="2.5"/><path d="M15 15l6 6" stroke="#111" stroke-width="2.5"/></svg>',
+ u:'<svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10" stroke="#111" stroke-width="2.5" fill="none"/></svg>'};
+const AX=[
+ {n:'MD5',full:'Message Digest 5',year:'Ron Rivest, 1991',bits:128,ex:'72e72d50ebbfd2ee5c70180d15427fab',tags:['<span class="pill">128-bit</span>','<span class="pill">32 hex</span>','<span class="pill">fastest</span>','<span class="pill w">collisions can be forced</span>'],
+  does:['Turns any data into a 32-character fingerprint','The default in forensic tools and hash sets'],
+  use:['Compare stored vs calculated: same = unchanged','Compare two files: same = identical bytes','Look files up in known-good / known-bad sets'],
+  find:'<b>Autopsy:</b> select a file → <b>File Metadata</b> tab → MD5 &nbsp;·&nbsp; data source → <b>Data Source Summary → Container</b>',
+  cmd:'ewfverify  image.E01        # stored vs calculated MD5\newfinfo    image.E01        # shows the stored MD5\nmd5sum     file             # Linux\ncertutil -hashfile file MD5  # Windows',
+  ours:'ewfacquire stored it, ewfverify checked it (SUCCESS ×2), and Autopsy used it to match the 3 carved files.'},
+ {n:'SHA-1',full:'Secure Hash Algorithm 1',year:'NSA / NIST, 1995',bits:160,ex:'(40 hex characters)',tags:['<span class="pill">160-bit</span>','<span class="pill">40 hex</span>','<span class="pill w">weakened (2017 collision)</span>'],
+  does:['A longer fingerprint from a different algorithm','A second, independent check on the same data'],
+  use:['Store it next to the MD5 when imaging','Later, both must match: two independent proofs'],
+  find:'<b>Autopsy:</b> data source → <b>Data Source Summary → Container</b> tab shows the image\'s SHA1 next to its MD5',
+  cmd:'ewfinfo    image.E01         # stored MD5 + SHA1\nsha1sum    file              # Linux\ncertutil -hashfile file SHA1  # Windows',
+  ours:'Stored inside both E01 images by ewfacquire, and shown in Autopsy\'s Container tab, matching the acquisition log.'},
+ {n:'SHA-256',full:'Secure Hash Algorithm 2, 256-bit',year:'NIST, 2001',bits:256,ex:'19c6dbbd3cae8123b178c260b3410f609ea1a07b26d9268f4bd9a6b51bba42ac',tags:['<span class="pill">256-bit</span>','<span class="pill">64 hex</span>','<span class="pill g">no known collisions</span>'],
+  does:['The strongest of the three','Today\'s recommended standard for evidence'],
+  use:['Record it and send it with the evidence','The receiver runs the same command: same value = same file'],
+  find:'<b>Autopsy:</b> select a file → <b>File Metadata</b> tab → SHA-256 &nbsp;·&nbsp; for whole E01 files use a command',
+  cmd:'sha256sum  image.E01                       # Linux\nGet-FileHash image.E01                      # Windows PowerShell\ncertutil -hashfile image.E01 SHA256         # Windows',
+  ours:'We ran sha256sum on both E01 files as extra proof, because MD5 has known weaknesses.'}];
+let ax=0;
+function drawAX(){
+ $("atabs").innerHTML=AX.map((a,i)=>`<button aria-pressed="${i===ax}" data-i="${i}">${a.n}</button>`).join('');
+ const a=AX[ax],hx=a.ex.startsWith('(')?'0'.repeat(a.bits/4):a.ex;
+ $("apane").innerHTML=`<div class="ax"><div class="axl"><div class="anm">${a.n}</div><div class="full">${a.full}</div><div class="note">${a.year}</div>
+  <div class="hexgrid" aria-label="${a.bits/4} hex characters">${[...hx].map(c=>`<i>${a.ex.startsWith('(')?'':c}</i>`).join('')}</div>
+  <div class="facts2">${a.tags.join('')}</div></div>
+  <div class="tiles">
+   <div class="tile"><h4>${IC.d}What it does</h4><ul>${a.does.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+   <div class="tile"><h4>${IC.u}How to use it</h4><ul>${a.use.map(x=>`<li>${x}</li>`).join('')}</ul></div>
+   <div class="tile find"><h4>${IC.f}How to find it</h4>${a.find}<div class="term"><pre>${esc(a.cmd)}</pre></div></div>
+   <div class="tile ours"><h4>${IC.m}In our project</h4>${a.ours}</div></div></div>`}
+$("atabs").addEventListener('click',e=>{const b=e.target.closest('button');if(b){ax=+b.dataset.i;drawAX()}});drawAX();
+const MET=[['Security',[1,2,5],0],['Speed',[5,4,3],0],['Tool support',[5,4,5],0],['Length (hex)',[32,40,64],1]];
+$("meter").innerHTML='<span></span>'+AX.map(a=>`<span class="h">${a.n}</span>`).join('')+MET.map(([l,v,n])=>`<span class="h">${l}</span>`+v.map(x=>n?`<span class="n">${x}</span>`:`<span class="dots ${l==='Security'?'r':''}">${[1,2,3,4,5].map(k=>`<i class="${k<=x?'on':''}"></i>`).join('')}</span>`).join('')).join('');
+const CK=[
+ {t:'Photos',s:'before copying',h:'Original photos',what:'Each original HEIC photo was hashed on the source computer before it went onto the USB.',how:'After heif-convert, the JPEG hashes were new (new files), so we used ExifTool to show the date and GPS were identical.',cmd:'heif-convert -q 95 IMG_37xx.HEIC IMG_37xx.jpeg\nexiftool IMG_37xx.HEIC IMG_37xx.jpeg',res:'EXIF identical',ok:1},
+ {t:'ewfacquire',s:'while imaging',h:'Hash while copying',what:'While creating each E01 image, ewfacquire read every sector of the drive and calculated its MD5 (and SHA-1).',how:'The values were written inside the E01 file and in the acquisition log: the “stored” hash.',cmd:'ewfacquire <USB device>\n→ IS1489_USB_A_afterdelete_JPEG.E01\n→ IS1489_USB_B_afterformat_JPEG.E01',res:'MD5 stored',ok:1},
+ {t:'ewfverify',s:'before analysis',h:'Verify the copy',what:'ewfverify re-read all the data inside each image and calculated the MD5 again from scratch.',how:'It compared the new value with the stored one. Both images matched exactly.',cmd:'ewfverify IS1489_USB_A_afterdelete_JPEG.E01\newfverify IS1489_USB_B_afterformat_JPEG.E01',res:'SUCCESS × 2',ok:1},
+ {t:'sha256sum',s:'extra proof',h:'Fingerprint the files',what:'We also took the SHA-256 of each whole E01 file, because MD5 has known collision attacks.',how:'Anyone receiving the files can run the same command and compare.',cmd:'sha256sum IS1489_USB_A_afterdelete_JPEG.E01 \\\n          IS1489_USB_B_afterformat_JPEG.E01',res:'2 values recorded',ok:1},
+ {t:'Autopsy',s:'after recovery',h:'Compare recovered files',what:'Autopsy\'s Hash Lookup gave every file an MD5. We compared each Image A file with its carved copy from Image B.',how:'Identical MD5 means identical bytes. Hash Lookup also matched holiday_photo.jpg to our known-bad hash set.',cmd:'Hash Lookup module → File Metadata → MD5\nImage A file  vs  Image B carved file',res:'3/3 identical',ok:1}];
+let ck=0;
+function drawCK(){
+ $("tl5").innerHTML=CK.map((c,i)=>`<button aria-pressed="${i===ck}" data-i="${i}"><i>${i+1}</i>${c.t}<small>${c.s}</small></button>`).join('');
+ const c=CK[ck];$("det").innerHTML=`<div class="det"><div><h3>${c.h}</h3><dl><dt>What</dt><dd>${c.what}</dd><dt>How</dt><dd>${c.how}</dd><dt>Result</dt><dd><span class="res">${c.res}</span></dd></dl></div>
+ <div class="term"><div class="tt"><i></i><i></i><i></i>&nbsp; ${c.t}</div><pre><span class="p">$</span> ${esc(c.cmd).replace(/\n(?!→|Image)/g,'\n<span class="p">$</span> ')}</pre></div></div>`}
+$("tl5").addEventListener('click',e=>{const b=e.target.closest('button');if(b){ck=+b.dataset.i;drawCK()}});drawCK();
+
+const Z={md5:'<b>MD5 (ewfacquire / ewfverify)</b> covers only the USB data inside the image. It proves the evidence itself is unchanged, whatever container it sits in.',
+ sha:'<b>SHA-256 (sha256sum)</b> covers the whole E01 file: header, compression and stored hashes too. That is why it is a different kind of value from the MD5.'};
+function zone(k){$("e01vis").querySelectorAll('.zone').forEach(z=>z.classList.toggle('lit',k==='md5'?z.classList.contains('z1'):true));$("zTxt").innerHTML=Z[k];$("zMd5").classList.toggle('go',k==='md5');$("zSha").classList.toggle('go',k==='sha')}
+$("zMd5").onclick=()=>zone('md5');$("zSha").onclick=()=>zone('sha');zone('md5');
+
+const FAKE=md5(enc.encode('IS1489 tampered image A'));
+function tamper(on){$("tCalc").querySelector('code').innerHTML=on?[...FAKE].map((c,i)=>c==='72e72d50ebbfd2ee5c70180d15427fab'[i]?c:`<mark style="background:#111;color:#fff">${c}</mark>`).join(''):'72e72d50ebbfd2ee5c70180d15427fab';
+ $("tRes").className=on?'bad':'good';$("tRes").querySelector('.v').textContent=on?'FAILED':'SUCCESS'}
+$("tBad").onclick=()=>tamper(true);$("tFix").onclick=()=>tamper(false);
+
+const ico=(b)=>`<svg viewBox="0 0 64 48">${b}</svg>`;
+const MS=[
+ {t:'Padding',i:ico('<rect x="4" y="14" width="34" height="20" fill="#6aaee6" stroke="#111" stroke-width="2"/><rect x="38" y="14" width="22" height="20" fill="#fff" stroke="#111" stroke-width="2" stroke-dasharray="3 2"/>'),d:'Add a 1 bit, zeros, then the data\'s length, so it fits exact <b>512-bit (64-byte) blocks</b>.'},
+ {t:'Start state',i:ico('<g font-family="JetBrains Mono" font-size="12" font-weight="700"><rect x="4" y="12" width="13" height="24" fill="#e8f3fc" stroke="#111"/><rect x="19" y="12" width="13" height="24" fill="#e8f3fc" stroke="#111"/><rect x="34" y="12" width="13" height="24" fill="#e8f3fc" stroke="#111"/><rect x="49" y="12" width="13" height="24" fill="#e8f3fc" stroke="#111"/><text x="7" y="29">A</text><text x="22" y="29">B</text><text x="37" y="29">C</text><text x="52" y="29">D</text></g>'),d:'Four <b>32-bit values</b> A, B, C, D start from fixed constants.'},
+ {t:'64 steps',i:ico('<g fill="none" stroke="#111" stroke-width="3"><path d="M32 8a16 16 0 1 1-15 10"/><path d="M14 10l3 9 9-3"/></g><text x="32" y="29" text-anchor="middle" font-family="Anton" font-size="12">×4</text>'),d:'Each block goes through <b>64 steps in 4 rounds</b>: AND / OR / XOR / NOT, addition mod 2³², a sine-based constant and a bit rotation.'},
+ {t:'Chaining',i:ico('<g fill="#6aaee6" stroke="#111" stroke-width="2"><rect x="2" y="16" width="16" height="16"/><rect x="24" y="16" width="16" height="16"/><rect x="46" y="16" width="16" height="16"/></g><path d="M18 24h6M40 24h6" stroke="#111" stroke-width="3"/>'),d:'Each block\'s result feeds into the next, so <b>every byte affects the final hash</b>.'},
+ {t:'128-bit output',i:ico('<rect x="4" y="12" width="56" height="24" rx="4" fill="#111"/><text x="32" y="29" text-anchor="middle" font-family="JetBrains Mono" font-size="10" fill="#fff">72e72d50…</text>'),d:'A, B, C, D are joined into <b>128 bits = 32 hex characters</b>, e.g. <code>72e72d50ebbfd2ee5c70180d15427fab</code>.'}];
+let ms=0;
+function drawMS(){$("md5s").innerHTML=MS.map((x,i)=>`<button aria-pressed="${i===ms}" data-i="${i}">${x.i}<span>${i+1}. ${x.t}</span></button>`).join('');$("md5d").innerHTML=MS[ms].d}
+$("md5s").addEventListener('click',e=>{const b=e.target.closest('button');if(b){ms=+b.dataset.i;drawMS()}});drawMS();
+
+const HNEXT={h1b:()=>{if(ax<AX.length-1){ax++;drawAX()}else nextSec()},h1c:()=>nextSec(),h0:()=>nextSec(),h1:()=>$("hflip").click(),h2:()=>{if(ck<CK.length-1){ck++;drawCK()}else nextSec()},
+ h3:()=>zone($("zMd5").classList.contains('go')?'sha':'md5'),h4:()=>$("tRes").classList.contains('good')?tamper(true):tamper(false),
+ h5:()=>{if(ms<MS.length-1){ms++;drawMS()}else nextSec()},h6:()=>{}};
+const HRESET={h1b:()=>{ax=0;drawAX()},h1:()=>{$("hin").value="Deleted doesn't mean gone";prevH=null;drawAlg(false)},h2:()=>{ck=0;drawCK()},h3:()=>zone('md5'),h4:()=>tamper(false),h5:()=>{ms=0;drawMS()}};
+addEventListener('hashchange',route);route();
+
+
+/* ---------- AUTO-PLAY TOUR ---------- */
+const clickNow=()=>document.querySelector('#pipe button.now')?.click();
+const apGo=(g,k)=>()=>{apStep[g]=k;renderAP(g)};
+const pair=i=>()=>{pick=i;drawMatch();document.querySelector(`[data-b="${i}"]`).click()};
+const openCard=i=>()=>{const c=document.querySelectorAll('.tf')[i];if(!c.classList.contains('open'))c.click()};
+const TOUR=[
+ ['s0',null,"Deleted doesn't mean gone. We hid evidence on a USB drive, destroyed it, and got it back with Autopsy."],
+ ['s1',()=>RESET[1](),"We took 8 photos with an iPhone around campus. Each photo hides EXIF data: the phone model, the date and the GPS location."],
+ ['s1',()=>$("bConv").click(),"Autopsy can't read the iPhone's HEIC format, so we converted the photos to JPEG. The file signature changed, but the EXIF data stayed identical."],
+ ['s2',()=>RESET[2](),"Next we built the evidence: a 512 megabyte USB volume called EVIDENCE."],
+ ['s2',clickNow,"Step one: we copied 11 files, the 8 photos plus 3 test files. Each file gets an index entry and space in the data area."],
+ ['s2',clickNow,"Step two: we deleted all 11. Only the index entries are marked as deleted. The data is untouched."],
+ ['s2',clickNow,"Step three: we made an exact copy of the drive. This is Image A."],
+ ['s2',clickNow,"Step four: we quick-formatted the drive. The index is wiped, but the data is still there."],
+ ['s2',clickNow,"Step five: we copied the drive again. This is Image B."],
+ ['s3',()=>{RESET[3]();setTimeout(()=>$("bBit").click(),1500)},"A hash is a digital fingerprint. Change just one character, and the whole fingerprint changes."],
+ ['s3',()=>$("bVer").click(),"When each image was made, its MD5 hash was stored inside it. ewfverify recalculated it and compared. Both images matched: success. Nothing was changed."],
+ ['s4',apGo(0,0),"In Autopsy, we created a case called IS1489 demo."],
+ ['s4',apGo(0,1),"We added both images as data sources. We never analyse the original drive."],
+ ['s4',apGo(0,2),"We chose 8 ingest modules to analyse the evidence automatically."],
+ ['s4',apGo(0,3),"When ingest finished, the results appeared in the tree on the left."],
+ ['s5',apGo(1,0),"In Image A, the files were only deleted, so Autopsy still found all 11, with their names."],
+ ['s5',apGo(1,1),"In Image B, after the format, the index is empty. Only raw unallocated space is left."],
+ ['s5',apGo(1,2),"So the PhotoRec carver scans the raw data for file signatures, like F F, D 8, F F for JPEG photos."],
+ ['s5',apGo(1,3),"It rebuilt 13 files, including all 8 photos. The names are gone, but the content survived."],
+ ['s6',()=>RESET[6](),"How do we know the carved files are the originals? We compare their MD5 hashes."],
+ ['s6',pair(0),"holiday photo dot jpg, and the carved file: identical hashes. And notice it came back as an exe file."],
+ ['s6',pair(1),"The project archive: identical."],
+ ['s6',pair(2),"The secret plans archive: identical. Same hash means the same bytes."],
+ ['s7',()=>RESET[7](),"We hid three tricks among the photos. Autopsy caught all of them."],
+ ['s7',openCard(0),"The fake photo is really a program. It starts with M Z, not a JPEG signature. Extension Mismatch and Hash Lookup flagged it."],
+ ['s7',openCard(1),"The password-protected zip was flagged by Encryption Detection."],
+ ['s7',openCard(2),"The Embedded File Extractor opened the archive and listed the 3 files inside."],
+ ['s7',()=>$("kwf").requestSubmit(),"And keyword search found the word confidential, inside a hidden file."],
+ ['s8',()=>{RESET[8]();$("gA").click()},"Picture Analyzer read the GPS from each photo, and Autopsy plotted them on a map."],
+ ['s8',()=>$("gB").click(),"The carved photos from Image B land on exactly the same spots. 16 pins: every photo, twice."],
+ ['s9',()=>{rk='HTML';drawRep()},"Finally, we tagged the evidence as notable, and generated an HTML report."],
+ ['s9',()=>{rk='KML';drawRep()},"Plus Excel, and a KML file that opens the photo locations in Google Earth."],
+ ['s10',null,"Conclusion: deleting and quick-formatting did not remove the evidence. Autopsy recovered all 8 photos, and the hashes prove nothing changed."],
+ ['h0',null,"Part two: hash evidence. How do we prove our evidence never changed?"],
+ ['h1b',()=>{ax=0;drawAX()},"MD5, Message Digest 5. A fast, 32 character fingerprint. Forensic tools and hash sets use it, but collisions can be forced."],
+ ['h1b',()=>{ax=1;drawAX()},"SHA-1. A 40 character fingerprint, stored inside our images next to the MD5, as a second check."],
+ ['h1b',()=>{ax=2;drawAX()},"SHA-256. A 64 character fingerprint, and the strongest. We ran it on both image files as extra proof."],
+ ['h1c',null,"Why three? MD5 is what the tools speak, SHA-1 is a second check, and SHA-256 is the strong one. Faking all three at once is practically impossible."],
+ ['h2',()=>{ck=0;drawCK()},"We hashed at five points. First, the original photos, before they were copied."],
+ ['h2',()=>{ck=1;drawCK()},"Second, ewfacquire stored the MD5 inside each image while creating it."],
+ ['h2',()=>{ck=2;drawCK()},"Third, ewfverify recalculated it before analysis. Success, twice."],
+ ['h2',()=>{ck=3;drawCK()},"Fourth, sha256sum fingerprinted the image files."],
+ ['h2',()=>{ck=4;drawCK()},"Fifth, Autopsy compared the recovered files with the originals. Three out of three identical."],
+ ['h3',()=>zone('md5'),"The MD5 covers only the USB data inside the image."],
+ ['h3',()=>zone('sha'),"The SHA-256 covers the whole image file, so it is a different kind of value."],
+ ['h4',()=>tamper(true),"What if someone changed just one bit of the evidence? The calculated hash no longer matches. Failed. The change is caught."],
+ ['h4',()=>tamper(false),"Undo the change, and it matches again. That is why hashes prove integrity."],
+ ['h6',null,"Here are all our hashes. Matching hashes: nothing changed, nothing lost. Deleted doesn't mean gone."]];
+let tourOn=false,tourPaused=false,tourTok=0,tourVoice=true,tourI=0;
+const hasTTS='speechSynthesis' in window;
+if(!hasTTS){tourVoice=false;$("tVoice").textContent='Voice: n/a';$("tVoice").disabled=true}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function hold(ms,tok){let t=0;while(t<ms){if(tok!==tourTok)return false;if(!tourPaused)t+=100;await sleep(100)}return tok===tourTok}
+let sayDone=()=>{};
+function say(text){return new Promise(res=>{sayDone=res;if(!tourVoice||!hasTTS)return res();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.rate=.98;
+ const en=speechSynthesis.getVoices().find(v=>/^en/.test(v.lang));if(en)u.voice=en;u.onend=u.onerror=()=>res();speechSynthesis.speak(u);setTimeout(res,text.length*110+4000)}catch(e){res()}})}
+function pageOf(id){return document.getElementById(id).closest('main').id}
+async function runTour(start){const tok=++tourTok;tourOn=true;tourPaused=false;$("tour").classList.add('on');document.body.classList.add('touring');$("tour").classList.remove('paused');$("tPause").textContent='Pause';$("playBtn").textContent='■ Stop auto-play';
+ for(tourI=start;;tourI=(tourI+1)%TOUR.length){
+  if(tok!==tourTok)return;
+  const [id,act,cap]=TOUR[tourI];
+  if(pageOf(id)!==page){location.hash=pageOf(id)==='pg-hash'?'hash-evidence':'investigation';await sleep(300)}
+  const el=document.getElementById(id);if(Math.abs(el.getBoundingClientRect().top-56)>40){el.scrollIntoView({behavior:slow?'instant':'smooth'});if(!await hold(900,tok))return}
+  $("tN").textContent=`${tourI+1}/${TOUR.length}`;$("tCap").textContent=cap;$("tBar").style.width=((tourI+1)/TOUR.length*100)+'%';
+  try{act&&act()}catch(e){}
+  const minT=Math.max(3500,cap.length*55);
+  const t0=Date.now();
+  if(tourVoice){await say(cap);if(tok!==tourTok)return;while(tourPaused){await sleep(100);if(tok!==tourTok)return}}
+  if(!await hold(Math.max(800,minT-(Date.now()-t0)),tok))return;
+  if(tourI===TOUR.length-1){if(!await hold(2500,tok))return;secs[0].scrollIntoView();}
+ }}
+function stopTour(){tourTok++;sayDone();tourOn=false;tourPaused=false;if(hasTTS)speechSynthesis.cancel();$("tour").classList.remove('on');document.body.classList.remove('touring');$("playBtn").innerHTML='▶ Auto-play <kbd style="color:var(--ink)">A</kbd>'}
+function pauseTour(){tourPaused=!tourPaused;$("tour").classList.toggle('paused',tourPaused);$("tPause").textContent=tourPaused?'Resume':'Pause';if(hasTTS){tourPaused?speechSynthesis.pause():speechSynthesis.resume()}}
+function voiceTour(){if(!hasTTS)return;tourVoice=!tourVoice;$("tVoice").textContent='Voice: '+(tourVoice?'on':'off');if(!tourVoice){speechSynthesis.cancel();sayDone()}}
+function startTour(){
+ // start from the step that matches where the viewer is
+ const id=secs[curSec()].id;let i=TOUR.findIndex(t=>t[0]===id);if(i<0||id==='s0'||id==='h6')i=id==='h6'?0:(page==='pg-hash'?TOUR.findIndex(t=>t[0]==='h0'):0);
+ if(i===0){[1,2,3,6,7,8].forEach(k=>RESET[k]&&RESET[k]());apStep[0]=apStep[1]=0;renderAP(0);renderAP(1)}
+ runTour(i)}
+$("playBtn").onclick=()=>tourOn?stopTour():startTour();
+$("tPause").onclick=pauseTour;$("tVoice").onclick=voiceTour;$("tStop").onclick=stopTour;
+
+/* ---------- hotkeys ---------- */
+const toast=t=>{const el=$("toast");el.textContent=t;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),1200)};
+const goSec=i=>{if(i==='last')i=secs.length-1;i=Math.max(0,Math.min(secs.length-1,i));secs[i].scrollIntoView();toast(`${i} · ${secs[i].dataset.t.replace('&amp;','&')}`)};
+const nextSec=()=>goSec(curSec()+1);
+const apNext=i=>{if(apStep[i]<AP[i].length-1){apStep[i]++;renderAP(i);return true}return false};
+const NEXT={
+ 0:()=>nextSec(),
+ 1:()=>$("bConv").disabled?nextSec():$("bConv").click(),
+ 2:()=>{const b=document.querySelector('#pipe button.now');b?b.click():nextSec()},
+ 3:()=>$("bVer").disabled?$("bBit").click():$("bVer").click(),
+ 4:()=>apNext(0)||nextSec(),
+ 5:()=>apNext(1)||nextSec(),
+ 6:()=>{const i=[0,1,2].find(k=>!solved.has(k));if(i===undefined)return nextSec();pick=i;drawMatch();document.querySelector(`[data-b="${i}"]`).click()},
+ 7:()=>{const c=document.querySelector('.tf:not(.open)');if(c)c.click();else $("kwf").requestSubmit()},
+ 8:()=>{if(!document.querySelector('.pa.on'))$("gA").click();else if(!document.querySelector('.pb.on'))$("gB").click();else nextSec()},
+ 9:()=>{const ks=Object.keys(REP);rk=ks[(ks.indexOf(rk)+1)%ks.length];drawRep()},
+ 10:()=>{}};
+const RESET={
+ 1:()=>$("bConvR").click(),
+ 2:()=>{bs=0;drawBuild()},
+ 3:()=>{$("bVer").disabled=false;$("tv").innerHTML='<span class="p">$</span> press N to run ewfverify';[...$("proof").rows].slice(1).forEach(r=>{r.cells[2].textContent='waiting…';r.cells[2].className='pending';r.cells[3].textContent='—';r.cells[3].className='pending'});$("htxt").value="Deleted doesn't mean gone";upd()},
+ 4:()=>{apStep[0]=0;renderAP(0)},5:()=>{apStep[1]=0;renderAP(1)},
+ 6:()=>{solved.clear();pick=null;drawMatch();$("mres").textContent='Choose a file on the left.'},
+ 7:()=>{document.querySelectorAll('.tf.open').forEach(c=>c.click());$("kwres").innerHTML=''},
+ 8:()=>{document.querySelectorAll('.pa,.pb').forEach(g=>g.classList.remove('on'));$("gA").classList.remove('go');$("gB").classList.remove('go')},
+ 9:()=>{rk='HTML';drawRep()}};
+const help=on=>$("help").classList.toggle('on',on);
+$("hint").onclick=()=>help(true);$("help").onclick=e=>{if(e.target.id==='help')help(false)};
+addEventListener('keydown',e=>{
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const k=e.key;
+ if($("help").classList.contains('on')){if(['Escape','h','H','?'].includes(k)){e.preventDefault();help(false)}return}
+ if(e.target.closest('input')){if(k==='Escape')e.target.blur();return}
+ if(tourOn){if(k===' '){e.preventDefault();pauseTour()}else if(k==='v'||k==='V')voiceTour();else if(k==='Escape'||k==='a'||k==='A'){e.preventDefault();stopTour()}return}
+ if(k==='a'||k==='A'){e.preventDefault();startTour();return}
+ const c=curSec();
+ const id=secs[c].id,nx=id[0]==='s'?NEXT[+id.slice(1)]:HNEXT[id],rs=id[0]==='s'?RESET[+id.slice(1)]:HRESET[id];
+ if(k==='n'||k==='N'||k===' '){e.preventDefault();nx&&nx()}
+ else if(k==='ArrowRight'||k==='PageDown'){e.preventDefault();goSec(c+1)}
+ else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();goSec(c-1)}
+ else if(/^[0-9]$/.test(k)){e.preventDefault();if(+k<secs.length)goSec(+k)}
+ else if(k==='c'||k==='C'||k==='End'){e.preventDefault();goSec('last')}
+ else if(k==='p'||k==='P'){location.hash=page==='pg-main'?'hash-evidence':'investigation'}
+ else if(k==='Home'){e.preventDefault();goSec(0)}
+ else if(k==='r'||k==='R'){rs&&(rs(),toast('Reset'))}
+ else if(k==='f'||k==='F'){document.fullscreenElement?document.exitFullscreen?.():document.documentElement.requestFullscreen?.().catch(()=>toast('Full screen not allowed here'))}
+ else if(k==='h'||k==='H'||k==='?'){e.preventDefault();help(true)}
+});
+}
+</script>
+</body>
+</html>
